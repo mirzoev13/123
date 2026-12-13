@@ -1,0 +1,2746 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SORIKA Studio v3 — Генератор оформлений Discord</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@400;600;700&family=Cinzel:wght@400;500;600;700;800&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Golos+Text:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&family=Manrope:wght@300;400;500;600;700;800&family=Marck+Script&family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Oswald:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&family=Syne:wght@400;600;700;800&family=Unbounded:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            serif: ['Cinzel', 'Georgia', 'serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #09090B;
+      color: #F4F4F5;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+    input, textarea, select {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    @media print {
+      body { display: none !important; }
+    }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.24); }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(255,255,255,0.1);
+      height: 4px;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #F4F4F5;
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(255,255,255,0.35);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.18); }
+
+    .drop-active {
+      border-color: #38BDF8 !important;
+      background: rgba(56, 189, 248, 0.08) !important;
+    }
+    select option {
+      background-color: #141418;
+      color: #F4F4F5;
+    }
+    .checkerboard {
+      background-image:
+        linear-gradient(45deg, #27272A 25%, transparent 25%),
+        linear-gradient(-45deg, #27272A 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #27272A 75%),
+        linear-gradient(-45deg, transparent 75%, #27272A 75%);
+      background-size: 10px 10px;
+      background-position: 0 0, 0 5px, 5px -5px, -5px 0px;
+      background-color: #18181B;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake { animation: shake 0.35s ease; }
+  </style>
+</head>
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-[#09090B] text-[#F4F4F5]">
+
+  <!-- ===================================================================== -->
+  <!-- ACCESS GATE OVERLAY                                                   -->
+  <!-- ===================================================================== -->
+  <div id="accessGate" class="fixed inset-0 z-[100] flex items-center justify-center bg-[#060608] overflow-hidden p-4">
+    <div class="pointer-events-none absolute -top-32 -right-32 w-[520px] h-[520px] rounded-full bg-white/[0.04] blur-[120px]"></div>
+    <div class="pointer-events-none absolute -bottom-32 -left-32 w-[480px] h-[480px] rounded-full bg-sky-400/[0.04] blur-[120px]"></div>
+
+    <div id="gateCard" class="relative w-full max-w-sm rounded-3xl bg-[#111114]/85 backdrop-blur-2xl border border-white/[0.12] shadow-[0_30px_90px_rgba(0,0,0,0.9)] p-7 space-y-6">
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-white/[0.07] border border-white/[0.14] flex items-center justify-center font-serif text-xl text-white mx-auto shadow-[0_0_24px_rgba(255,255,255,0.12)]">S</div>
+        <h1 class="font-serif text-2xl tracking-[0.28em] text-white pl-[0.28em]">SORIKA</h1>
+        <p class="text-xs text-zinc-400">Studio v3 • Приватный доступ</p>
+      </div>
+
+      <form onsubmit="attemptUnlock(event)" class="space-y-3.5">
+        <div class="space-y-1.5">
+          <label for="gateKeyInput" class="text-[11px] font-medium text-zinc-400 block">Ключ доступа</label>
+          <input id="gateKeyInput" type="password" autocomplete="off" placeholder="Введите ключ доступа..."
+            class="w-full bg-[#09090B]/90 border border-white/[0.12] focus:border-white/40 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none transition" />
+          <div id="gateError" class="hidden text-[11px] text-rose-400 pt-0.5">Неверный ключ доступа</div>
+        </div>
+        <button type="submit"
+          class="w-full py-2.5 rounded-xl bg-white text-black hover:bg-zinc-200 text-xs font-semibold tracking-wide transition shadow-lg">
+          Войти в Studio
+        </button>
+      </form>
+      <div class="text-center text-[10px] text-zinc-600">Защита интерфейса и исходного кода активна</div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP TOOLBAR                                                           -->
+  <!-- ===================================================================== -->
+  <header class="min-h-14 border-b border-white/[0.08] bg-[#111114]/95 backdrop-blur-md px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30">
+    <!-- Brand -->
+    <div class="flex items-center gap-2 shrink-0">
+      <div class="w-8 h-8 rounded-lg bg-white/[0.07] border border-white/[0.12] flex items-center justify-center font-serif text-sm text-white">S</div>
+      <div class="leading-tight hidden sm:block">
+        <div class="text-xs font-semibold tracking-wider text-white flex items-center gap-1.5">
+          SORIKA STUDIO <span class="text-[9px] font-medium px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/20">v3</span>
+        </div>
+        <div id="headerDimLabel" class="text-[10px] text-zinc-500">1920×1080 • 16:9</div>
+      </div>
+    </div>
+
+    <!-- Mode + Format + History + Snap + Anim -->
+    <div class="flex flex-wrap items-center gap-1.5">
+      <!-- Mode Toggle -->
+      <div class="flex items-center bg-[#18181B] p-0.5 rounded-xl border border-white/[0.08]">
+        <button id="modeSingleBtn" onclick="setLayoutMode('single')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition bg-white text-black">Одиночный</button>
+        <button id="modeMatchingBtn" onclick="setLayoutMode('matching')" class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition text-zinc-400 hover:text-white">Парный</button>
+      </div>
+
+      <!-- Format Switcher -->
+      <div class="flex items-center bg-[#18181B] p-0.5 rounded-xl border border-white/[0.08]">
+        <button onclick="setFormat('16:9')" data-fmt="16:9" class="fmt-btn px-2 py-1 rounded-lg text-[10px] font-medium transition bg-white text-black">16:9</button>
+        <button onclick="setFormat('1:1')" data-fmt="1:1" class="fmt-btn px-2 py-1 rounded-lg text-[10px] font-medium transition text-zinc-400 hover:text-white">1:1</button>
+        <button onclick="setFormat('4:5')" data-fmt="4:5" class="fmt-btn px-2 py-1 rounded-lg text-[10px] font-medium transition text-zinc-400 hover:text-white">4:5</button>
+        <button onclick="setFormat('9:16')" data-fmt="9:16" class="fmt-btn px-2 py-1 rounded-lg text-[10px] font-medium transition text-zinc-400 hover:text-white">9:16</button>
+      </div>
+
+      <!-- Undo / Redo -->
+      <div class="flex items-center bg-[#18181B] p-0.5 rounded-xl border border-white/[0.08]">
+        <button id="undoBtn" onclick="undo()" title="Отменить (Ctrl+Z)" class="px-2 py-1 rounded-lg text-xs text-zinc-400 hover:text-white disabled:opacity-30 transition">↶</button>
+        <button id="redoBtn" onclick="redo()" title="Повторить (Ctrl+Y)" class="px-2 py-1 rounded-lg text-xs text-zinc-400 hover:text-white disabled:opacity-30 transition">↷</button>
+      </div>
+
+      <!-- Smart Guides Snap -->
+      <button id="snapBtn" onclick="toggleSnap()" title="Магнитные направляющие"
+        class="px-2.5 py-1.5 rounded-xl text-[11px] font-medium border transition bg-sky-500/20 border-sky-400/40 text-sky-200">
+        🧲 Магнит
+      </button>
+
+      <!-- Live Animation Toggle -->
+      <button id="animPlayBtn" onclick="toggleAnimation()" title="Анимация частиц и свечения"
+        class="px-2.5 py-1.5 rounded-xl text-[11px] font-medium border transition bg-white/[0.06] border-white/[0.08] text-zinc-300 hover:text-white">
+        ▶ Аним.
+      </button>
+    </div>
+
+    <!-- Exports & Lock -->
+    <div class="flex items-center gap-1.5">
+      <button onclick="savePresetJSON()" title="Сохранить пресет (.json)" class="hidden xl:inline-flex px-2 py-1.5 rounded-lg text-[11px] bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-zinc-300 transition">Пресет ↓</button>
+      <button onclick="document.getElementById('presetInput').click()" title="Загрузить пресет (.json)" class="hidden xl:inline-flex px-2 py-1.5 rounded-lg text-[11px] bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] text-zinc-300 transition">↑</button>
+      <input type="file" id="presetInput" accept=".json" class="hidden" onchange="loadPresetJSON(event)" />
+
+      <button onclick="openVideoModal()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-violet-500/20 hover:bg-violet-500/30 border border-violet-400/30 text-violet-200 transition">
+        🎬 Видео-луп
+      </button>
+      <button onclick="exportZipPack()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-200 transition">
+        📦 ZIP Пак
+      </button>
+      <button onclick="copyCanvasImage()" title="Копировать PNG" class="px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-white/[0.07] hover:bg-white/[0.14] border border-white/[0.1] text-white transition">
+        Копировать
+      </button>
+      <button onclick="downloadPNG()" class="px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white text-black hover:bg-zinc-200 transition">
+        PNG
+      </button>
+      <button onclick="lockStudio()" title="Заблокировать" class="p-1.5 rounded-lg bg-white/[0.05] hover:bg-rose-500/20 border border-white/[0.08] text-zinc-400 hover:text-rose-200 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 3-PANEL WORKSPACE                                                     -->
+  <!-- ===================================================================== -->
+  <div class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT PANEL -->
+    <aside class="w-full lg:w-[335px] xl:w-[350px] border-b lg:border-b-0 lg:border-r border-white/[0.08] bg-[#111114] flex flex-col shrink-0 lg:min-h-0">
+      <div class="grid grid-cols-3 p-1.5 gap-1 border-b border-white/[0.08] bg-[#0B0B0E]">
+        <button id="ltabBtnMedia" onclick="switchLeftTab('media')" class="py-1.5 rounded-lg text-[10px] font-medium transition bg-white/[0.12] text-white">Медиа</button>
+        <button id="ltabBtnStyle" onclick="switchLeftTab('style')" class="py-1.5 rounded-lg text-[10px] font-medium transition text-zinc-400 hover:text-zinc-200">Стиль</button>
+        <button id="ltabBtnPalette" onclick="switchLeftTab('palette')" class="py-1.5 rounded-lg text-[10px] font-medium transition text-zinc-400 hover:text-zinc-200">Палитра</button>
+        <button id="ltabBtnSocials" onclick="switchLeftTab('socials')" class="py-1.5 rounded-lg text-[10px] font-medium transition text-zinc-400 hover:text-zinc-200">Соцсети</button>
+        <button id="ltabBtnFig" onclick="switchLeftTab('fig')" class="py-1.5 rounded-lg text-[10px] font-medium transition text-zinc-400 hover:text-zinc-200">.fig</button>
+        <button id="ltabBtnLib" onclick="switchLeftTab('lib')" class="py-1.5 rounded-lg text-[10px] font-medium transition text-zinc-400 hover:text-zinc-200">Библиотека</button>
+      </div>
+
+      <div class="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3.5">
+
+        <!-- TAB 1: MEDIA, AUTO-SPLIT & COLOR GRADING -->
+        <div id="ltabMedia" class="space-y-3.5">
+          <!-- Active Slot Selector -->
+          <div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-zinc-200">Слот изображения</span>
+              <span class="text-[10px] text-sky-300 bg-sky-500/15 px-2 py-0.5 rounded-full">Ctrl+V сюда</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1" id="slotSelectorGrid">
+              <button onclick="selectMediaSlot('banner1')" data-slot="banner1" class="slot-btn py-1.5 rounded-lg text-[10px] font-medium bg-white text-black transition">Баннер 1</button>
+              <button onclick="selectMediaSlot('avatar1')" data-slot="avatar1" class="slot-btn py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12] transition">Аватар 1</button>
+              <button onclick="selectMediaSlot('bg')" data-slot="bg" class="slot-btn py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12] transition">Фон</button>
+              <button onclick="selectMediaSlot('banner2')" data-slot="banner2" class="slot-btn py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12] transition">Баннер 2</button>
+              <button onclick="selectMediaSlot('avatar2')" data-slot="avatar2" class="slot-btn py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12] transition">Аватар 2</button>
+              <button onclick="resetSlotImage()" class="py-1.5 rounded-lg text-[10px] font-medium bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 transition">Сброс</button>
+            </div>
+
+            <!-- Upload Drop Zone -->
+            <div id="slotDropZone"
+                 onclick="document.getElementById('slotFileInput').click()"
+                 ondragover="handleDragOver(event, 'slotDropZone')"
+                 ondragleave="handleDragLeave(event, 'slotDropZone')"
+                 ondrop="handleSlotDrop(event)"
+                 class="border border-dashed border-white/[0.16] hover:border-sky-400/50 rounded-xl p-3 text-center cursor-pointer transition bg-[#111114]">
+              <div class="text-[11px] font-medium text-zinc-200">Загрузить или перетащить арт</div>
+              <div class="text-[10px] text-zinc-500 mt-0.5">Двойной клик по арту на холсте — кадрирование</div>
+              <input type="file" id="slotFileInput" accept="image/*" class="hidden" onchange="handleSlotFileInput(event)" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5">
+              <button onclick="enterCropMode(state.activeMediaSlot)" class="py-1.5 rounded-lg text-[11px] font-medium bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/30 text-sky-200 transition">✂ Кадрировать</button>
+              <button onclick="resetSlotCrop()" class="py-1.5 rounded-lg text-[11px] font-medium bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300 transition">Сброс кропа</button>
+            </div>
+          </div>
+
+          <!-- Color Grading for Active Slot -->
+          <div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-zinc-200">Цветокоррекция слота</span>
+              <button onclick="resetSlotGrade()" class="text-[10px] text-zinc-400 hover:text-white underline">Сброс</button>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button id="gradeMonoBtn" onclick="toggleSlotGradeFlag('monoManga')" class="py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300 border border-white/[0.08] transition">Авто Ч/Б манга</button>
+              <button id="gradeDuotoneBtn" onclick="toggleSlotGradeFlag('duotone')" class="py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300 border border-white/[0.08] transition">Дуотон палитры</button>
+            </div>
+            <div class="space-y-2">
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Яркость</span><span id="grBrightVal">100%</span></div>
+                <input type="range" id="grBright" min="30" max="180" value="100" oninput="updateSlotGrade('brightness', parseInt(this.value))" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Контраст</span><span id="grContrastVal">100%</span></div>
+                <input type="range" id="grContrast" min="40" max="200" value="100" oninput="updateSlotGrade('contrast', parseInt(this.value))" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Насыщенность</span><span id="grSatVal">100%</span></div>
+                <input type="range" id="grSat" min="0" max="200" value="100" oninput="updateSlotGrade('saturation', parseInt(this.value))" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Размытие</span><span id="grBlurVal">0px</span></div>
+                <input type="range" id="grBlur" min="0" max="20" value="0" oninput="updateSlotGrade('blur', parseInt(this.value))" class="w-full" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Auto-Split ("Парный распил") -->
+          <div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-zinc-200">⚡ Парный распил (Auto-Split)</span>
+              <button onclick="document.getElementById('splitFileInput').click()" class="px-2 py-1 rounded-lg text-[10px] font-medium bg-white/[0.09] hover:bg-white/[0.16] text-white transition">Загрузить</button>
+              <input type="file" id="splitFileInput" accept="image/*" class="hidden" onchange="handleSplitUpload(event)" />
+            </div>
+            <div class="grid grid-cols-2 gap-1">
+              <button id="splitTargetBanners" onclick="setSplitTarget('banners')" class="py-1 rounded-lg text-[10px] font-medium bg-white text-black">На Баннеры 1+2</button>
+              <button id="splitTargetAvatars" onclick="setSplitTarget('avatars')" class="py-1 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300">На Аватары 1+2</button>
+            </div>
+            <div class="space-y-2">
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Зазор по центру</span><span id="splitGapVal">6%</span></div>
+                <input type="range" id="splitGap" min="0" max="30" value="6" oninput="state.split.gap=parseInt(this.value); document.getElementById('splitGapVal').textContent=this.value+'%'; if(state.split.img) applyAutoSplit(false);" class="w-full" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Сдвиг X</span><span id="splitShiftVal">0%</span></div>
+                  <input type="range" id="splitShift" min="-40" max="40" value="0" oninput="state.split.shift=parseInt(this.value); document.getElementById('splitShiftVal').textContent=this.value+'%'; if(state.split.img) applyAutoSplit(false);" class="w-full" />
+                </div>
+                <div>
+                  <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Зум</span><span id="splitZoomVal">100%</span></div>
+                  <input type="range" id="splitZoom" min="100" max="220" value="100" oninput="state.split.zoom=parseInt(this.value)/100; document.getElementById('splitZoomVal').textContent=this.value+'%'; if(state.split.img) applyAutoSplit(false);" class="w-full" />
+                </div>
+              </div>
+            </div>
+            <button onclick="applyAutoSplit(true)" class="w-full py-1.5 rounded-xl text-[11px] font-semibold bg-white text-black hover:bg-zinc-200 transition">
+              Применить распил
+            </button>
+          </div>
+
+          <!-- Discord Status Settings -->
+          <div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-zinc-200">Статус Discord</span>
+              <div class="flex gap-1">
+                <button id="stProf1Btn" onclick="selectStatusProfile(0)" class="px-2 py-0.5 rounded text-[10px] bg-white text-black font-medium">П1</button>
+                <button id="stProf2Btn" onclick="selectStatusProfile(1)" class="px-2 py-0.5 rounded text-[10px] bg-white/[0.06] text-zinc-300">П2</button>
+                <button onclick="document.getElementById('statusImgInput').click()" class="px-2 py-0.5 rounded text-[10px] bg-sky-500/20 text-sky-300">+ Своя</button>
+                <input type="file" id="statusImgInput" accept="image/*,.svg" class="hidden" onchange="handleStatusImgUpload(event)" />
+              </div>
+            </div>
+            <div class="grid grid-cols-7 gap-1">
+              <button onclick="setProfileStatus('online')" data-st="online" class="st-btn py-1.5 rounded-lg border border-white/10 bg-white/[0.04] flex justify-center"><span class="w-3 h-3 rounded-full bg-[#23A55A]"></span></button>
+              <button onclick="setProfileStatus('idle')" data-st="idle" class="st-btn py-1.5 rounded-lg border border-white/10 bg-white/[0.04] flex justify-center"><span class="w-3 h-3 rounded-full bg-[#F0B232]"></span></button>
+              <button onclick="setProfileStatus('dnd')" data-st="dnd" class="st-btn py-1.5 rounded-lg border border-white/10 bg-white/[0.04] flex justify-center"><span class="w-3 h-3 rounded-full bg-[#F23F43]"></span></button>
+              <button onclick="setProfileStatus('offline')" data-st="offline" class="st-btn py-1.5 rounded-lg border border-white/10 bg-white/[0.04] flex justify-center"><span class="w-3 h-3 rounded-full bg-[#80848E]"></span></button>
+              <button onclick="setProfileStatus('customColor')" data-st="customColor" class="st-btn py-1.5 rounded-lg border border-white/10 bg-white/[0.04] text-[10px]">🎨</button>
+              <button onclick="setProfileStatus('customImg')" data-st="customImg" class="st-btn py-1.5 rounded-lg border border-white/10 bg-white/[0.04] text-[10px]">🖼️</button>
+              <button onclick="setProfileStatus('none')" data-st="none" class="st-btn py-1.5 rounded-lg border border-white/10 bg-white/[0.04] text-[10px] text-zinc-400">✕</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Размер</span><span id="stSizeVal">42px</span></div>
+                <input type="range" id="stSize" min="18" max="96" value="42" oninput="updateStatusProp('statusSize', parseInt(this.value))" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Вырез</span><span id="stStrokeVal">7px</span></div>
+                <input type="range" id="stStroke" min="0" max="18" value="7" oninput="updateStatusProp('statusStroke', parseInt(this.value))" class="w-full" />
+              </div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-zinc-300">
+              <label class="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" id="stCircleMask" checked onchange="updateStatusProp('statusCircleMask', this.checked)" class="accent-white rounded" /> Круглая маска
+              </label>
+              <button id="stColorSwatch" onclick="openStatusColorPicker(this)" class="w-5 h-5 rounded border border-white/25 cursor-pointer"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: STYLE, PARTICLES, DECORATIONS & THREAD -->
+        <div id="ltabStyle" class="hidden space-y-3.5">
+          <!-- Card Glass Presets -->
+          <div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2.5">
+            <span class="text-xs font-semibold text-zinc-200 block">Стиль стекла карточек</span>
+            <div class="grid grid-cols-2 gap-1.5">
+              <button onclick="applyGlassPreset('frosted')" data-gp="frosted" class="gp-btn py-1.5 rounded-lg text-[10px] font-medium bg-white text-black transition">Dark Frosted</button>
+              <button onclick="applyGlassPreset('obsidian')" data-gp="obsidian" class="gp-btn py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300 transition">Pure Obsidian</button>
+              <button onclick="applyGlassPreset('neon')" data-gp="neon" class="gp-btn py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300 transition">Soft Neon Border</button>
+              <button onclick="applyGlassPreset('crystal')" data-gp="crystal" class="gp-btn py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300 transition">Crystal Glass</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Плотн.</span><span id="glOpVal">84%</span></div>
+                <input type="range" id="glOp" min="35" max="98" value="84" oninput="state.glass.opacity=this.value/100; document.getElementById('glOpVal').textContent=this.value+'%'; renderAll();" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Блюр</span><span id="glBlurVal">42</span></div>
+                <input type="range" id="glBlur" min="0" max="80" value="42" oninput="state.glass.blur=parseInt(this.value); document.getElementById('glBlurVal').textContent=this.value; rebuildBackground(); renderAll();" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Радиус</span><span id="glRadVal">30</span></div>
+                <input type="range" id="glRad" min="8" max="54" value="30" oninput="state.glass.radius=parseInt(this.value); document.getElementById('glRadVal').textContent=this.value; renderAll();" class="w-full" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Adaptive Background & Procedural Particles -->
+          <div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-zinc-200">Фон и процедурные частицы</span>
+              <button onclick="shuffleParticles()" class="text-[10px] px-2 py-0.5 rounded bg-white/[0.08] hover:bg-white/[0.15] text-zinc-200">🎲 Seed</button>
+            </div>
+            <label class="flex items-center justify-between cursor-pointer text-[11px] text-zinc-300">
+              <span>Авто-цвет дымки под палитру</span>
+              <input type="checkbox" id="autoFogToggle" checked onchange="state.bg.autoTint=this.checked; rebuildBackground(); renderAll();" class="accent-white rounded" />
+            </label>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Дымка</span><span id="fogIntVal">55%</span></div>
+                <input type="range" id="fogInt" min="0" max="100" value="55" oninput="state.bg.fogIntensity=this.value/100; document.getElementById('fogIntVal').textContent=this.value+'%'; rebuildBackground(); renderAll();" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Зерно (Noise)</span><span id="grainVal">18%</span></div>
+                <input type="range" id="grainInt" min="0" max="100" value="18" oninput="state.bg.grain=this.value/100; document.getElementById('grainVal').textContent=this.value+'%'; renderAll();" class="w-full" />
+              </div>
+            </div>
+            <select id="particleTypeSel" onchange="state.particles.type=this.value; generateParticles(); renderAll();"
+              class="w-full bg-[#111114] border border-white/[0.1] rounded-xl px-2.5 py-1.5 text-xs text-white">
+              <option value="feathers">Перья (Feathers)</option>
+              <option value="sparks">Искры (Sparks)</option>
+              <option value="petals">Лепестки (Petals)</option>
+              <option value="snow">Снег (Snow)</option>
+              <option value="mixed">Смешанные</option>
+              <option value="none">Выкл</option>
+            </select>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Плотность</span><span id="pDensVal">24</span></div>
+                <input type="range" id="pDens" min="4" max="80" value="24" oninput="state.particles.density=parseInt(this.value); document.getElementById('pDensVal').textContent=this.value; generateParticles(); renderAll();" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Размер</span><span id="pSizeVal">100%</span></div>
+                <input type="range" id="pSize" min="40" max="200" value="100" oninput="state.particles.size=this.value/100; document.getElementById('pSizeVal').textContent=this.value+'%'; renderAll();" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Блюр глубины</span><span id="pBlurVal">3px</span></div>
+                <input type="range" id="pBlur" min="0" max="12" value="3" oninput="state.particles.depthBlur=parseInt(this.value); document.getElementById('pBlurVal').textContent=this.value+'px'; renderAll();" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Скорость</span><span id="pSpeedVal">1.0x</span></div>
+                <input type="range" id="pSpeed" min="2" max="30" value="10" oninput="state.particles.speed=this.value/10; document.getElementById('pSpeedVal').textContent=(this.value/10).toFixed(1)+'x';" class="w-full" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Avatar Decorations -->
+          <div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-zinc-200">Декорация аватарки</span>
+              <div class="flex gap-1">
+                <button id="decP1Btn" onclick="selectDecoProfile(0)" class="px-2 py-0.5 rounded text-[10px] bg-white text-black font-medium">П1</button>
+                <button id="decP2Btn" onclick="selectDecoProfile(1)" class="px-2 py-0.5 rounded text-[10px] bg-white/[0.06] text-zinc-300">П2</button>
+              </div>
+            </div>
+            <select id="decoTypeSel" onchange="updateDecoProp('type', this.value)"
+              class="w-full bg-[#111114] border border-white/[0.1] rounded-xl px-2.5 py-1.5 text-xs text-white">
+              <option value="none">Нет</option>
+              <option value="cat_ears">Кошачьи ушки</option>
+              <option value="wings">Крылья</option>
+              <option value="chains">Серебряные цепи</option>
+              <option value="sakura">Лепестки сакуры</option>
+              <option value="neon_halo">Неоновый ореол</option>
+              <option value="spikes">Шипы</option>
+              <option value="custom">Своя PNG-рамка</option>
+            </select>
+            <div class="flex items-center gap-2">
+              <button onclick="document.getElementById('decoPngInput').click()" class="flex-1 py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.07] hover:bg-white/[0.14] text-zinc-200 transition">Загрузить PNG-рамку</button>
+              <input type="file" id="decoPngInput" accept="image/*" class="hidden" onchange="handleDecoPngUpload(event)" />
+              <button id="decoColorSwatch" onclick="openDecoColorPicker(this)" class="w-6 h-6 rounded-md border border-white/25 cursor-pointer shrink-0"></button>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Масштаб декора</span><span id="decoScaleVal">100%</span></div>
+              <input type="range" id="decoScale" min="70" max="150" value="100" oninput="updateDecoProp('scale', this.value/100)" class="w-full" />
+            </div>
+          </div>
+
+          <!-- Connecting Thread (Pair Mode) -->
+          <div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <input type="checkbox" id="threadEnabled" checked onchange="state.thread.enabled=this.checked; renderAll();" class="accent-white rounded" />
+                <span class="text-xs font-semibold text-zinc-200">Нить между профилями</span>
+              </label>
+              <button id="threadColorSwatch" onclick="openThreadColorPicker(this)" class="w-5 h-5 rounded border border-white/25 cursor-pointer"></button>
+            </div>
+            <div class="grid grid-cols-3 gap-1">
+              <button onclick="setThreadStyle('single')" data-ts="single" class="ts-btn py-1 rounded-lg text-[10px] bg-white/[0.06] text-zinc-300">Одинарная</button>
+              <button onclick="setThreadStyle('double')" data-ts="double" class="ts-btn py-1 rounded-lg text-[10px] bg-white text-black font-medium">Двойная</button>
+              <button onclick="setThreadStyle('spark')" data-ts="spark" class="ts-btn py-1 rounded-lg text-[10px] bg-white/[0.06] text-zinc-300">Пунктир</button>
+            </div>
+            <label class="flex items-center justify-between cursor-pointer text-[11px] text-zinc-300">
+              <span>Авто-цвет из палитры</span>
+              <input type="checkbox" id="threadAutoColor" checked onchange="state.thread.autoColor=this.checked; renderAll();" class="accent-white rounded" />
+            </label>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Изгиб</span><span id="thCurveVal">45</span></div>
+                <input type="range" id="thCurve" min="-120" max="120" value="45" oninput="state.thread.curvature=parseInt(this.value); document.getElementById('thCurveVal').textContent=this.value; renderAll();" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Толщ.</span><span id="thThickVal">2.5</span></div>
+                <input type="range" id="thThick" min="1" max="8" step="0.5" value="2.5" oninput="state.thread.thickness=parseFloat(this.value); document.getElementById('thThickVal').textContent=this.value; renderAll();" class="w-full" />
+              </div>
+              <div>
+                <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Свеч.</span><span id="thGlowVal">18</span></div>
+                <input type="range" id="thGlow" min="0" max="45" value="18" oninput="state.thread.glow=parseInt(this.value); document.getElementById('thGlowVal').textContent=this.value; renderAll();" class="w-full" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: PALETTE & POST GENERATOR -->
+        <div id="ltabPalette" class="hidden space-y-3.5">
+          <div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-zinc-200">Авто-палитра (K-Means)</span>
+              <span id="artTypeBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-zinc-300">Монохром</span>
+            </div>
+            <label class="flex items-center justify-between text-[11px] text-zinc-300 cursor-pointer">
+              <span>Обновлять при загрузке артов</span>
+              <input type="checkbox" id="autoPalUpload" checked onchange="state.autoPaletteOnUpload=this.checked" class="accent-white rounded" />
+            </label>
+            <div class="grid grid-cols-3 gap-1">
+              <button onclick="setPaletteMode('nitro')" id="pmNitro" class="py-1.5 rounded-lg text-[10px] font-medium bg-white text-black">Nitro</button>
+              <button onclick="setPaletteMode('art')" id="pmArt" class="py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300">Арт</button>
+              <button onclick="setPaletteMode('mono')" id="pmMono" class="py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300">Моно</button>
+            </div>
+            <button onclick="reExtractPalette(true)" class="w-full py-2 rounded-xl text-xs font-semibold bg-white/[0.09] hover:bg-white/[0.15] border border-white/[0.1] text-white transition">
+              Подобрать из артов
+            </button>
+          </div>
+
+          <div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-zinc-200">Свотчи</span>
+              <div class="flex gap-1">
+                <button onclick="setSwatchShape('square')" id="shSquare" class="px-2 py-0.5 rounded text-[10px] bg-white text-black font-medium">Квадр.</button>
+                <button onclick="setSwatchShape('circle')" id="shCircle" class="px-2 py-0.5 rounded text-[10px] bg-white/[0.06] text-zinc-300">Круг</button>
+              </div>
+            </div>
+            <div id="swatchesEditor" class="space-y-1.5"></div>
+            <div class="grid grid-cols-2 gap-2 pt-1.5 border-t border-white/[0.06]">
+              <div class="flex items-center justify-between bg-[#111114] border border-white/[0.07] rounded-xl px-2.5 py-1.5">
+                <span class="text-[10px] text-zinc-400">Primary</span>
+                <button id="nitroPrimarySwatch" onclick="openNitroPicker(this, 'primary')" class="w-5 h-5 rounded border border-white/25 cursor-pointer"></button>
+              </div>
+              <div class="flex items-center justify-between bg-[#111114] border border-white/[0.07] rounded-xl px-2.5 py-1.5">
+                <span class="text-[10px] text-zinc-400">Accent</span>
+                <button id="nitroAccentSwatch" onclick="openNitroPicker(this, 'accent')" class="w-5 h-5 rounded border border-white/25 cursor-pointer"></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Post Text Generator -->
+          <div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-zinc-200">Текст поста (Discord/TG)</span>
+              <button onclick="copyPostText()" class="text-[10px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 hover:bg-sky-500/30 transition">Копировать</button>
+            </div>
+            <textarea id="postTextPreview" rows="6" readonly
+              class="w-full bg-[#111114] border border-white/[0.08] rounded-xl p-2.5 text-[11px] font-mono text-zinc-300 focus:outline-none resize-none"></textarea>
+          </div>
+        </div>
+
+        <!-- TAB 4: SOCIALS -->
+        <div id="ltabSocials" class="hidden space-y-3.5">
+          <div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-zinc-200">Иконки соцсетей</span>
+              <button onclick="addSocialRow()" class="text-[10px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 hover:bg-sky-500/30">+ Добавить</button>
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Общий размер иконок</span><span id="socGlobalSizeVal">34px</span></div>
+              <input type="range" id="socGlobalSize" min="16" max="120" value="34" oninput="setAllSocialIconsSize(parseInt(this.value))" class="w-full" />
+            </div>
+          </div>
+          <div id="socialsListContainer" class="space-y-2.5"></div>
+          <input type="file" id="customSocialIconInput" accept="image/*,.svg" class="hidden" onchange="handleCustomSocialIconUpload(event)" />
+        </div>
+
+        <!-- TAB 5: .FIG IMPORTER -->
+        <div id="ltabLib" class="hidden space-y-3.5">
+<div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2"><div class="flex gap-1.5">
+<button onclick="saveProject(true)" class="flex-1 py-1.5 rounded-lg text-[11px] font-medium transition bg-white text-black hover:bg-zinc-200">Сохранить макет</button>
+<button onclick="resetSession()" class="flex-1 py-1.5 rounded-lg text-[11px] font-medium transition bg-white/[0.07] text-zinc-200 hover:bg-white/[0.14]">Начать заново</button></div>
+<p class="text-[10px] text-zinc-500">Текущая работа сохраняется сама. PNG, копирование, ZIP и видео добавляют макет в историю (до 20).</p></div>
+<div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2"><div class="text-xs font-semibold text-zinc-200">История макетов</div><div id="libProjects" class="grid grid-cols-2 gap-2"></div></div>
+<div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2"><div class="text-xs font-semibold text-zinc-200">Шрифты</div><div id="libFont" class="space-y-1.5"></div></div>
+<div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2"><div class="text-xs font-semibold text-zinc-200">PNG-рамки</div><div id="libFrame" class="grid grid-cols-4 gap-2"></div></div>
+<div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2"><div class="text-xs font-semibold text-zinc-200">Иконки статуса</div><div id="libStatus" class="grid grid-cols-4 gap-2"></div></div>
+</div>
+
+        <div id="ltabFig" class="hidden space-y-3.5">
+          <div id="figDropZone"
+               onclick="document.getElementById('figInput').click()"
+               ondragover="handleDragOver(event, 'figDropZone')"
+               ondragleave="handleDragLeave(event, 'figDropZone')"
+               ondrop="handleFigDrop(event)"
+               class="border-2 border-dashed border-white/[0.14] hover:border-sky-400/50 bg-[#18181B] rounded-2xl p-5 text-center cursor-pointer transition space-y-1.5">
+            <div class="text-xs font-semibold text-white">Импорт из .fig (Figma)</div>
+            <div class="text-[11px] text-zinc-400">Перетащите <span class="font-mono text-zinc-200">.fig</span> сюда. Распакует <span class="font-mono">images/</span> локально.</div>
+            <input type="file" id="figInput" accept=".fig,.zip" class="hidden" onchange="handleFigFile(event.target.files[0])" />
+          </div>
+          <div id="figMetaBox" class="hidden bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2">
+            <div class="flex justify-between text-[11px]">
+              <span id="figProjectName" class="font-semibold text-sky-300">Figma</span>
+              <span id="figAssetCount" class="text-zinc-400">0</span>
+            </div>
+            <button onclick="autoAssignFigAssets()" class="w-full py-1.5 rounded-xl text-xs font-semibold bg-white text-black hover:bg-zinc-200 transition">Авто-распределить</button>
+          </div>
+          <div id="figGallery" class="space-y-2"></div>
+        </div>
+
+      </div>
+    </aside>
+
+    <!-- CENTER VIEWPORT -->
+    <main class="flex-1 min-h-0 flex flex-col items-center justify-center p-3 sm:p-5 bg-[#09090B] relative overflow-hidden">
+      <!-- Crop Mode HUD -->
+      <div id="cropHud" class="hidden transition-opacity duration-500 absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 px-4 py-2 rounded-full bg-sky-500/20 backdrop-blur-xl border border-sky-400/40 text-xs text-sky-100 shadow-2xl">
+        <span>✂ Режим кадрирования: тяните арт мышкой • Колесо — зум • Enter / Esc — готово</span>
+        <button onclick="exitCropMode()" class="px-2.5 py-0.5 rounded-full bg-sky-400 text-black font-semibold text-[11px]">Готово</button>
+      </div>
+
+      <!-- Canvas Container -->
+      <div id="canvasScrollWrap" class="w-full h-full flex items-center justify-center overflow-auto">
+        <div id="canvasFrame" class="rounded-2xl overflow-hidden border border-white/[0.1] shadow-[0_25px_80px_rgba(0,0,0,0.85)] bg-[#08080A] relative shrink-0 transition-all">
+          <canvas id="previewCanvas" width="1920" height="1080" class="block cursor-default touch-none"></canvas>
+        </div>
+      </div>
+
+      <!-- Bottom Viewport Bar -->
+      <div class="w-full max-w-[1080px] mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500 px-1">
+        <span>Клик — выбор слоя • Двойной клик по баннеру/аве — кроп • Стрелки — сдвиг</span>
+        <div class="flex items-center gap-1.5">
+          <button onclick="setViewportZoom('fit')" data-vz="fit" class="vz-btn px-2 py-0.5 rounded bg-white text-black font-medium text-[10px]">Fit</button>
+          <button onclick="setViewportZoom('50')" data-vz="50" class="vz-btn px-2 py-0.5 rounded bg-white/[0.07] text-zinc-300 text-[10px]">50%</button>
+          <button onclick="setViewportZoom('100')" data-vz="100" class="vz-btn px-2 py-0.5 rounded bg-white/[0.07] text-zinc-300 text-[10px]">100%</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT INSPECTOR PANEL -->
+    <aside class="w-full lg:w-[315px] xl:w-[330px] border-t lg:border-t-0 lg:border-l border-white/[0.08] bg-[#111114] flex flex-col shrink-0 lg:min-h-0">
+      <div class="px-3.5 py-2.5 border-b border-white/[0.08] bg-[#0B0B0E] flex items-center justify-between">
+        <span class="text-xs font-semibold text-white">Инспектор слоёв</span>
+        <button onclick="addCustomText()" class="text-[11px] text-sky-300 hover:text-sky-200 font-medium">+ Добавить текст</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-3.5">
+        <!-- Layer List -->
+        <div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-2 space-y-1 max-h-[155px] overflow-y-auto" id="layersList"></div>
+
+        <!-- Text-only controls -->
+        <div id="inspectorTextOnly" class="space-y-3">
+          <div class="space-y-1">
+            <label class="text-[10px] text-zinc-400 block">Текст</label>
+            <input type="text" id="tiContent" oninput="updateSelectedLayer('text', this.value)"
+              class="w-full bg-[#18181B] border border-white/[0.1] rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-sky-400/50" />
+          </div>
+
+          <div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-medium text-zinc-300">Типографика</span>
+              <button onclick="document.getElementById('fontFileInput').click()" class="text-[10px] px-2 py-0.5 rounded bg-white/[0.08] hover:bg-white/[0.15] text-sky-300">+ Шрифт</button>
+              <input type="file" id="fontFileInput" accept=".ttf,.otf,.woff,.woff2" class="hidden" onchange="handleCustomFontUpload(event)" />
+            </div>
+            <select id="tiFont" onchange="updateSelectedLayer('fontFamily', this.value)"
+              class="w-full bg-[#111114] border border-white/[0.1] rounded-xl px-2.5 py-1.5 text-xs text-white"></select>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="tiWeight" onchange="updateSelectedLayer('fontWeight', parseInt(this.value))"
+                class="bg-[#111114] border border-white/[0.1] rounded-lg px-2 py-1.5 text-xs text-white">
+                <option value="300">Light</option><option value="400">Regular</option><option value="500">Medium</option>
+                <option value="600">SemiBold</option><option value="700">Bold</option><option value="800">ExtraBold</option>
+              </select>
+              <div class="flex items-center gap-1 bg-[#111114] border border-white/[0.1] rounded-lg px-2">
+                <span class="text-[10px] text-zinc-400">px</span>
+                <input type="number" id="tiSizeNum" min="10" max="320" oninput="updateSelectedLayer('fontSize', clamp(parseInt(this.value)||16,10,320))"
+                  class="w-full bg-transparent text-xs text-white text-right focus:outline-none" />
+              </div>
+            </div>
+            <input type="range" id="tiSize" min="10" max="240" oninput="updateSelectedLayer('fontSize', parseInt(this.value))" class="w-full" />
+            <div>
+              <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Интервал букв</span><span id="tiTrackVal">0px</span></div>
+              <input type="range" id="tiTrack" min="-8" max="60" oninput="updateSelectedLayer('letterSpacing', parseInt(this.value))" class="w-full" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Icon-only controls -->
+        <div id="inspectorIconOnly" class="hidden bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2">
+          <div class="flex justify-between text-[11px] text-zinc-300"><span>Размер иконки</span><span id="iiSizeVal">34px</span></div>
+          <input type="range" id="iiSize" min="16" max="120" oninput="updateSelectedLayer('size', parseInt(this.value))" class="w-full" />
+        </div>
+
+        <!-- Position & Transform -->
+        <div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-medium text-zinc-300">Позиция и поворот</span>
+            <button onclick="resetSelectedPosition()" class="text-[10px] text-zinc-400 hover:text-white underline">Сброс</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="flex items-center gap-1.5 bg-[#111114] border border-white/[0.08] rounded-lg px-2 py-1">
+              <span class="text-[10px] text-zinc-500">X</span>
+              <input type="number" id="tiXNum" oninput="updateSelectedPos('x', parseInt(this.value)||0)" class="w-full bg-transparent text-xs text-white text-right focus:outline-none" />
+            </div>
+            <div class="flex items-center gap-1.5 bg-[#111114] border border-white/[0.08] rounded-lg px-2 py-1">
+              <span class="text-[10px] text-zinc-500">Y</span>
+              <input type="number" id="tiYNum" oninput="updateSelectedPos('y', parseInt(this.value)||0)" class="w-full bg-transparent text-xs text-white text-right focus:outline-none" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Поворот</span><span id="tiRotVal">0°</span></div>
+              <input type="range" id="tiRot" min="-180" max="180" oninput="updateSelectedLayer('rotation', parseInt(this.value))" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Прозр.</span><span id="tiOpVal">100%</span></div>
+              <input type="range" id="tiOp" min="5" max="100" oninput="updateSelectedLayer('opacity', parseInt(this.value)/100)" class="w-full" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Fill: Solid / Gradient -->
+        <div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-medium text-zinc-300">Заливка</span>
+            <div class="flex bg-[#111114] p-0.5 rounded-lg border border-white/[0.08]">
+              <button id="fillSolidBtn" onclick="setLayerFillType('solid')" class="px-2 py-0.5 rounded text-[10px] font-medium bg-white text-black">Сплошной</button>
+              <button id="fillGradBtn" onclick="setLayerFillType('gradient')" class="px-2 py-0.5 rounded text-[10px] font-medium text-zinc-400">Градиент</button>
+            </div>
+          </div>
+          <div id="solidFillBox" class="flex items-center justify-between bg-[#111114] border border-white/[0.08] rounded-xl px-2.5 py-1.5">
+            <span id="tiColorHex" class="font-mono text-[11px] text-zinc-300">#FFFFFF</span>
+            <button id="tiColorSwatch" onclick="openLayerSolidColorPicker(this)" class="w-6 h-6 rounded-md border border-white/25 cursor-pointer"></button>
+          </div>
+          <div id="gradientFillBox" class="hidden space-y-2">
+            <div id="gradPreviewBar" class="h-4 rounded-lg border border-white/15 w-full"></div>
+            <div>
+              <div class="flex justify-between text-[10px] text-zinc-400 mb-1"><span>Угол</span><span id="gradAngleVal">90°</span></div>
+              <input type="range" id="gradAngle" min="0" max="360" oninput="updateGradAngle(parseInt(this.value))" class="w-full" />
+            </div>
+            <div id="gradStopsList" class="space-y-1.5"></div>
+            <button id="toggleThirdStopBtn" onclick="toggleThirdGradStop()" class="w-full py-1 rounded-lg text-[10px] bg-white/[0.06] hover:bg-white/[0.12] text-zinc-200">+ 3-я точка</button>
+            <div class="grid grid-cols-3 gap-1">
+              <button onclick="applyGradPreset('silver')" class="py-1 rounded text-[10px] bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300">Серебро</button>
+              <button onclick="applyGradPreset('neon')" class="py-1 rounded text-[10px] bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300">Неон</button>
+              <button onclick="applyGradPreset('sunset')" class="py-1 rounded text-[10px] bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300">Закат</button>
+              <button onclick="applyGradPreset('emerald')" class="py-1 rounded text-[10px] bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300">Изумруд</button>
+              <button onclick="applyGradPreset('amethyst')" class="py-1 rounded text-[10px] bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300">Аметист</button>
+              <button onclick="applyGradPreset('blood')" class="py-1 rounded text-[10px] bg-white/[0.06] hover:bg-white/[0.12] text-zinc-300">Кровь</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Glow -->
+        <div class="bg-[#18181B] border border-white/[0.08] rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="flex items-center gap-2 cursor-pointer text-[11px] text-zinc-300">
+              <input type="checkbox" id="tiGlowEnabled" onchange="updateSelectedLayer('glowEnabled', this.checked)" class="accent-white rounded" /> Свечение / Тень
+            </label>
+            <button id="tiGlowColorSwatch" onclick="openLayerGlowColorPicker(this)" class="w-5 h-5 rounded border border-white/25 cursor-pointer"></button>
+          </div>
+          <input type="range" id="tiGlow" min="0" max="90" oninput="updateSelectedLayer('glow', parseInt(this.value))" class="w-full" />
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIDEO LOOP RECORDING MODAL                                            -->
+  <!-- ===================================================================== -->
+  <div id="videoModal" class="hidden fixed inset-0 z-[95] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-[#18181B] border border-white/[0.12] p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-white">🎬 Запись видео-лупа (.webm)</h3>
+        <button onclick="closeVideoModal()" class="text-zinc-400 hover:text-white text-sm">✕</button>
+      </div>
+      <p class="text-xs text-zinc-400">Плавная анимация частиц, дымки, полоски, нити и градиентов для TikTok / Reels.</p>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-[11px] text-zinc-400 block mb-1">Длительность</label>
+          <select id="vidDuration" class="w-full bg-[#111114] border border-white/[0.1] rounded-xl px-2.5 py-2 text-xs text-white">
+            <option value="3">3 секунды</option>
+            <option value="5" selected>5 секунд</option>
+            <option value="8">8 секунд</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-[11px] text-zinc-400 block mb-1">Частота (FPS)</label>
+          <select id="vidFps" class="w-full bg-[#111114] border border-white/[0.1] rounded-xl px-2.5 py-2 text-xs text-white">
+            <option value="30" selected>30 FPS</option>
+            <option value="60">60 FPS</option>
+          </select>
+        </div>
+      </div>
+      <div id="vidProgressWrap" class="hidden space-y-1.5">
+        <div class="flex justify-between text-[11px] text-sky-300"><span>Запись видео...</span><span id="vidProgressPct">0%</span></div>
+        <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden">
+          <div id="vidProgressBar" class="h-full bg-sky-400 transition-all duration-100" style="width:0%"></div>
+        </div>
+      </div>
+      <button id="startRecBtn" onclick="startVideoRecording()" class="w-full py-2.5 rounded-xl bg-white text-black hover:bg-zinc-200 text-xs font-semibold transition">
+        Начать запись и скачать
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CUSTOM FIGMA COLOR PICKER POPOVER                                     -->
+  <!-- ===================================================================== -->
+  <div id="colorPickerPopover" class="hidden fixed z-[92] w-[264px] rounded-2xl bg-[#18181B]/95 backdrop-blur-xl border border-white/[0.14] shadow-[0_24px_60px_rgba(0,0,0,0.88)] p-3 space-y-2.5">
+    <div id="cpSvBox" class="relative w-full h-[145px] rounded-xl overflow-hidden cursor-crosshair border border-white/10 touch-none">
+      <div class="absolute inset-0 bg-gradient-to-r from-white to-transparent"></div>
+      <div class="absolute inset-0 bg-gradient-to-t from-black to-transparent"></div>
+      <div id="cpSvCursor" class="absolute w-3.5 h-3.5 -ml-[7px] -mt-[7px] rounded-full border-2 border-white shadow pointer-events-none"></div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="cpEyeDropperBtn" onclick="runEyeDropper()" title="Пипетка" class="w-7 h-7 rounded-lg bg-white/[0.08] hover:bg-white/[0.16] border border-white/10 flex items-center justify-center text-zinc-200 shrink-0">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 5l-3-3-3.5 3.5-1.5-1.5-1.5 1.5 1.5 1.5-7 7V19h5l7-7 1.5 1.5 1.5-1.5-1.5-1.5L19 5z"/></svg>
+      </button>
+      <div class="flex-1 space-y-2">
+        <div id="cpHueBar" class="relative h-3 rounded-full cursor-pointer touch-none" style="background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)">
+          <div id="cpHueThumb" class="absolute top-1/2 -translate-y-1/2 -ml-2 w-4 h-4 rounded-full border-2 border-white shadow pointer-events-none"></div>
+        </div>
+        <div id="cpAlphaBar" class="relative h-3 rounded-full cursor-pointer checkerboard overflow-hidden touch-none">
+          <div id="cpAlphaGrad" class="absolute inset-0"></div>
+          <div id="cpAlphaThumb" class="absolute top-1/2 -translate-y-1/2 -ml-2 w-4 h-4 rounded-full border-2 border-white shadow pointer-events-none"></div>
+        </div>
+      </div>
+    </div>
+    <div class="grid grid-cols-5 gap-1">
+      <input id="cpHexInput" type="text" maxlength="7" oninput="onCpHexInput(this.value)" class="col-span-2 bg-[#111114] border border-white/[0.1] rounded-lg px-1.5 py-1 text-[11px] font-mono text-white text-center" />
+      <input id="cpRInput" type="number" min="0" max="255" oninput="onCpRgbInput()" class="bg-[#111114] border border-white/[0.1] rounded-lg px-1 py-1 text-[11px] font-mono text-white text-center" />
+      <input id="cpGInput" type="number" min="0" max="255" oninput="onCpRgbInput()" class="bg-[#111114] border border-white/[0.1] rounded-lg px-1 py-1 text-[11px] font-mono text-white text-center" />
+      <input id="cpBInput" type="number" min="0" max="255" oninput="onCpRgbInput()" class="bg-[#111114] border border-white/[0.1] rounded-lg px-1 py-1 text-[11px] font-mono text-white text-center" />
+    </div>
+    <div id="cpQuickSwatches" class="grid grid-cols-8 gap-1.5 pt-1 border-t border-white/[0.08]"></div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[110] px-4 py-2 rounded-xl bg-[#18181B] border border-white/[0.15] text-xs font-medium text-white shadow-2xl opacity-0 translate-y-2 pointer-events-none transition-all duration-200">
+    Готово
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ACCESS GATE & ANTI-COPY PROTECTION
+    // =========================================================================
+    const _K = [121, 101, 120, 99, 97, 107, 7, 24, 26, 24, 28];
+    const _M = 42;
+    const _SKEY = 'sorika_v3_auth';
+
+    function verifyKey(val) {
+      const s = (val || '').trim().toUpperCase();
+      if (s.length !== _K.length) return false;
+      for (let i = 0; i < _K.length; i++) if ((s.charCodeAt(i) ^ _M) !== _K[i]) return false;
+      return true;
+    }
+    function attemptUnlock(e) {
+      e.preventDefault();
+      const inp = document.getElementById('gateKeyInput');
+      const err = document.getElementById('gateError');
+      const card = document.getElementById('gateCard');
+      if (verifyKey(inp.value)) {
+        sessionStorage.setItem(_SKEY, '1');
+        document.getElementById('accessGate').classList.add('hidden');
+        err.classList.add('hidden'); inp.value = '';
+        showToast('Добро пожаловать в SORIKA Studio v3');
+      } else {
+        err.classList.remove('hidden');
+        card.classList.remove('animate-shake'); void card.offsetWidth; card.classList.add('animate-shake');
+      }
+    }
+    function lockStudio() {
+      sessionStorage.removeItem(_SKEY);
+      document.getElementById('accessGate').classList.remove('hidden');
+      document.getElementById('gateKeyInput').focus();
+    }
+    if (sessionStorage.getItem(_SKEY) === '1') document.getElementById('accessGate').classList.add('hidden');
+
+    document.addEventListener('contextmenu', e => {
+      if (!['INPUT', 'TEXTAREA'].includes(e.target.tagName)) { e.preventDefault(); showToast('Защита SORIKA Studio активна'); }
+    });
+    document.addEventListener('keydown', e => {
+      const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+      if (e.key === 'F12' || (mod && e.shiftKey && ['i', 'j', 'c'].includes(k)) || (mod && ['u', 's'].includes(k))) {
+        e.preventDefault(); showToast('Защита SORIKA Studio активна');
+      }
+    });
+
+    // =========================================================================
+    // 2. CONSTANTS, FORMATS & FONTS
+    // =========================================================================
+    const FORMATS = {
+      '16:9': { w: 1920, h: 1080 },
+      '1:1':  { w: 1080, h: 1080 },
+      '4:5':  { w: 1080, h: 1350 },
+      '9:16': { w: 1080, h: 1920 }
+    };
+
+    const availableFonts = [
+      'Inter', 'Cinzel', 'Playfair Display', 'Cormorant Garamond', 'Montserrat',
+      'Manrope', 'Golos Text', 'Plus Jakarta Sans', 'Bebas Neue', 'Oswald',
+      'Unbounded', 'JetBrains Mono', 'Space Grotesk', 'Syne', 'Caveat', 'Marck Script'
+    ];
+
+    const SOCIAL_PATHS = {
+      tiktok: 'M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z',
+      telegram: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 0 0-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z',
+      discord: 'M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994.021-.041.001-.09-.041-.106a13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.028zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z',
+      custom: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z'
+    };
+
+    function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+    function makeFill(color = '#FFFFFF') {
+      return { fillType: 'solid', color, gradAngle: 90, gradStops: [{ pos: 0, color: '#FFFFFF' }, { pos: 100, color: '#9CA3AF' }] };
+    }
+    function makeSlot(img = null) {
+      return { img, zoom: 1, panX: 0, panY: 0, grade: { brightness: 100, contrast: 100, saturation: 100, blur: 0, monoManga: false, duotone: false } };
+    }
+
+    // =========================================================================
+    // 3. STATE & DYNAMIC LAYOUT GEOMETRY
+    // =========================================================================
+    const state = {
+      layoutMode: 'single',
+      format: '16:9',
+      viewportZoom: 'fit',
+      snapEnabled: true,
+      animating: false,
+      animTime: 0,
+      activeMediaSlot: 'banner1',
+      statusProfileIdx: 0,
+      decoProfileIdx: 0,
+      selectedLayerId: 'brand',
+      autoPaletteOnUpload: true,
+      paletteMode: 'nitro',
+      swatchShape: 'square',
+      paletteVariation: 0,
+      isMonochromeArt: true,
+      nitroColors: { primary: '#1D1E24', accent: '#111216' },
+      swatches: [
+        { hex: '#FFFFFF', locked: false },
+        { hex: '#000000', locked: false },
+        { hex: '#B5B8BE', locked: false },
+        { hex: '#1B1C20', locked: false }
+      ],
+      recentColors: ['#FFFFFF', '#000000', '#23A55A', '#F0B232', '#F23F43', '#5865F2'],
+      glass: { preset: 'frosted', opacity: 0.84, blur: 42, radius: 30, borderAlpha: 0.2, neonBorder: false },
+      bg: { autoTint: true, fogIntensity: 0.55, grain: 0.18 },
+      particles: { type: 'feathers', density: 24, size: 1, depthBlur: 3, speed: 1, seed: 1, list: [] },
+      thread: { enabled: true, style: 'double', autoColor: true, color: '#E4E4E7', curvature: 45, thickness: 2.5, glow: 18 },
+      split: { img: null, target: 'banners', gap: 6, shift: 0, zoom: 1 },
+      media: {
+        bg: makeSlot(null),
+        banner1: makeSlot(null),
+        avatar1: makeSlot(null),
+        banner2: makeSlot(null),
+        avatar2: makeSlot(null)
+      },
+      profiles: [
+        { status: 'online', statusColor: '#23A55A', statusImg: null, statusSize: 42, statusStroke: 7, statusCircleMask: true, deco: { type: 'none', color: '#E4E4E7', scale: 1, customImg: null } },
+        { status: 'online', statusColor: '#23A55A', statusImg: null, statusSize: 42, statusStroke: 7, statusCircleMask: true, deco: { type: 'none', color: '#E4E4E7', scale: 1, customImg: null } }
+      ],
+      texts: [],
+      socialIcons: [],
+      figAssets: []
+    };
+
+    function getCanvasSize() { return FORMATS[state.format]; }
+
+    function getLayoutGeometry() {
+      const { w, h } = getCanvasSize();
+      const m = state.layoutMode, f = state.format;
+      if (m === 'single') {
+        if (f === '16:9') {
+          return {
+            c1: { x: 72, y: 76, w: 1188, h: 648, avAlign: 'left' },
+            pal: { x: 1316, y: 76, w: 532, h: 648, dir: 'v' },
+            soc: { x: 1316, y: 764, w: 532, h: 244 },
+            brand: { x: 666, y: 902, size: 132 }
+          };
+        }
+        if (f === '1:1') {
+          return {
+            c1: { x: 60, y: 54, w: 960, h: 530, avAlign: 'left' },
+            pal: { x: 60, y: 616, w: 510, h: 230, dir: 'h' },
+            soc: { x: 598, y: 616, w: 422, h: 230 },
+            brand: { x: 540, y: 960, size: 96 }
+          };
+        }
+        if (f === '4:5') {
+          return {
+            c1: { x: 60, y: 70, w: 960, h: 560, avAlign: 'left' },
+            pal: { x: 60, y: 668, w: 960, h: 170, dir: 'h' },
+            soc: { x: 60, y: 874, w: 960, h: 200 },
+            brand: { x: 540, y: 1210, size: 108 }
+          };
+        }
+        // 9:16
+        return {
+          c1: { x: 60, y: 260, w: 960, h: 600, avAlign: 'left' },
+          pal: { x: 60, y: 910, w: 960, h: 210, dir: 'h' },
+          soc: { x: 60, y: 1170, w: 960, h: 260 },
+          brand: { x: 540, y: 1660, size: 116 }
+        };
+      } else {
+        // Matching Mode
+        if (f === '16:9') {
+          return {
+            brand: { x: 960, y: 106, size: 88 }, dividerY: 168, subY: 218,
+            c1: { x: 112, y: 288, w: 810, h: 560, avAlign: 'right' },
+            c2: { x: 998, y: 288, w: 810, h: 560, avAlign: 'left' },
+            pal: { x: 300, y: 906, w: 1320, h: 116, dir: 'h' },
+            threadDir: 'h'
+          };
+        }
+        if (f === '1:1') {
+          return {
+            brand: { x: 540, y: 72, size: 62 }, dividerY: 116, subY: 150,
+            c1: { x: 50, y: 196, w: 472, h: 660, avAlign: 'right' },
+            c2: { x: 558, y: 196, w: 472, h: 660, avAlign: 'left' },
+            pal: { x: 50, y: 896, w: 980, h: 128, dir: 'h' },
+            threadDir: 'h'
+          };
+        }
+        if (f === '4:5') {
+          return {
+            brand: { x: 540, y: 82, size: 70 }, dividerY: 132, subY: 170,
+            c1: { x: 60, y: 220, w: 960, h: 430, avAlign: 'right' },
+            c2: { x: 60, y: 710, w: 960, h: 430, avAlign: 'left' },
+            pal: { x: 60, y: 1185, w: 960, h: 115, dir: 'h' },
+            threadDir: 'v'
+          };
+        }
+        // 9:16 TikTok / Shorts
+        return {
+          brand: { x: 540, y: 120, size: 84 }, dividerY: 184, subY: 234,
+          c1: { x: 60, y: 310, w: 960, h: 560, avAlign: 'right' },
+          c2: { x: 60, y: 980, w: 960, h: 560, avAlign: 'left' },
+          pal: { x: 60, y: 1610, w: 960, h: 130, dir: 'h' },
+          soc: { x: 60, y: 1765, w: 960, h: 105 },
+          threadDir: 'v'
+        };
+      }
+    }
+
+    function initDefaultLayers() {
+      const mkT = (id, label, text, fontFamily, fontSize, fontWeight, color, extra = {}) => ({
+        id, kind: 'text', label, text, visible: true, fontFamily, fontSize, fontWeight,
+        ...makeFill(color), opacity: 1, letterSpacing: 0, rotation: 0, align: 'left',
+        glowEnabled: false, glow: 0, glowColor: '#FFFFFF', x: 100, y: 100, ...extra
+      });
+      state.texts = [
+        mkT('brand', 'Логотип SORIKA', 'SORIKA', 'Cinzel', 132, 400, '#FFFFFF', { letterSpacing: 32, align: 'center', glowEnabled: true, glow: 34 }),
+        mkT('subtitle', 'Подзаголовок', 'MATCHING PROFILES', 'Inter', 26, 400, '#A4A9B4', { letterSpacing: 10, align: 'center', modeOnly: 'matching' }),
+        mkT('p1Nick', 'Никнейм 1', 'goose', 'Inter', 44, 700, '#F4F4F5'),
+        mkT('p1Tag', 'Тег 1', '# discord.gg/sorika', 'Inter', 23, 500, '#C4C8D0', { isPill: true }),
+        mkT('p1Bio', 'Статус 1', 'the things you own end up owning you...', 'Inter', 24, 400, '#9BA0AA'),
+        mkT('p2Nick', 'Никнейм 2', 'its been a while', 'Inter', 44, 700, '#F4F4F5', { modeOnly: 'matching' }),
+        mkT('p2Tag', 'Тег 2', '# sorika', 'Inter', 23, 500, '#C4C8D0', { isPill: true, modeOnly: 'matching' }),
+        mkT('p2Bio', 'Статус 2', 'you are not a beautiful and unique snowflake.', 'Inter', 24, 400, '#9BA0AA', { modeOnly: 'matching' }),
+        mkT('paletteTitle', 'Заголовок PALETTE', 'PALETTE', 'Inter', 40, 300, '#A8ADB8', { letterSpacing: 10, align: 'center', modeOnly: 'single' }),
+        mkT('hex0', 'HEX 1', '#FFFFFF', 'Inter', 30, 600, '#EAECEF', { swatchIdx: 0 }),
+        mkT('hex1', 'HEX 2', '#000000', 'Inter', 30, 600, '#EAECEF', { swatchIdx: 1 }),
+        mkT('hex2', 'HEX 3', '#B5B8BE', 'Inter', 30, 600, '#EAECEF', { swatchIdx: 2 }),
+        mkT('hex3', 'HEX 4', '#1B1C20', 'Inter', 30, 600, '#EAECEF', { swatchIdx: 3 })
+      ];
+
+      state.socialIcons = [
+        { id: 'soc_tiktok', kind: 'icon', socialKey: 'tiktok', label: 'TikTok', text: '@sorika228', enabled: true, visible: true, size: 34, rotation: 0, opacity: 1, ...makeFill('#D8DCE3'), glowEnabled: false, glow: 0, glowColor: '#FFFFFF', customImg: null, x: 1384, y: 822 },
+        { id: 'soc_telegram', kind: 'icon', socialKey: 'telegram', label: 'Telegram', text: '@sorika228', enabled: true, visible: true, size: 34, rotation: 0, opacity: 1, ...makeFill('#D8DCE3'), glowEnabled: false, glow: 0, glowColor: '#FFFFFF', customImg: null, x: 1384, y: 888 },
+        { id: 'soc_discord', kind: 'icon', socialKey: 'discord', label: 'Discord', text: 'discord.gg/sorika', enabled: true, visible: true, size: 34, rotation: 0, opacity: 1, ...makeFill('#D8DCE3'), glowEnabled: false, glow: 0, glowColor: '#FFFFFF', customImg: null, x: 1384, y: 954 }
+      ];
+      repositionLayersForLayout();
+    }
+
+    function repositionLayersForLayout() {
+      const g = getLayoutGeometry();
+      const setT = (id, x, y, size) => {
+        const t = state.texts.find(i => i.id === id);
+        if (!t) return;
+        t.x = Math.round(x); t.y = Math.round(y); delete t.manual;
+        if (size) t.fontSize = Math.round(size);
+      };
+      setT('brand', g.brand.x, g.brand.y, g.brand.size);
+      if (g.subY) setT('subtitle', g.brand.x, g.subY, state.format === '1:1' ? 20 : 26);
+
+      const tight = state.layoutMode === 'matching' && state.format === '1:1';
+      [g.c1, g.c2].forEach((c, i) => {
+        if (!c) return;
+        const r = Math.round(Math.min(c.w, c.h) * 0.155), bb = c.y + 26 + Math.round(c.h * 0.48);
+        const avBottom = bb + r + 7, below = c.y + c.h - avBottom >= 140;
+        const x = !below && c.avAlign === 'left' ? c.x + 2 * r + 90 : c.x + 36;
+        const y = below ? avBottom + 28 : bb + 36;
+        setT(`p${i + 1}Nick`, x, y, tight ? 32 : 42);
+        setT(`p${i + 1}Tag`, x, y + 58, 22);
+        setT(`p${i + 1}Bio`, x, Math.min(y + 108, c.y + c.h - 20), tight ? 18 : 23);
+      });
+
+      if (g.pal) {
+        if (state.layoutMode === 'single' && state.format === '1:1') {
+          setT('paletteTitle', g.pal.x + g.pal.w / 2, g.pal.y + 38, 26);
+          for (let i = 0; i < 4; i++) setT(`hex${i}`, g.pal.x + 100 + (i % 2) * 250, g.pal.y + 108 + Math.floor(i / 2) * 68, 22);
+        } else if (g.pal.dir === 'v') {
+          setT('paletteTitle', g.pal.x + g.pal.w / 2, g.pal.y + 76, 40);
+          for (let i = 0; i < 4; i++) setT(`hex${i}`, g.pal.x + 140, g.pal.y + 185 + i * 92, 30);
+        } else {
+          setT('paletteTitle', g.pal.x + g.pal.w / 2, g.pal.y + 38, 26);
+          const step = g.pal.w / 4;
+          for (let i = 0; i < 4; i++) setT(`hex${i}`, g.pal.x + i * step + 76, g.pal.y + g.pal.h / 2 + (state.layoutMode === 'single' ? 16 : 2), state.format === '1:1' ? 20 : 26);
+        }
+      }
+
+      if (g.soc) {
+        const enabled = state.socialIcons.filter(s => s.enabled);
+        const horizontal = g.soc.h < 150;
+        enabled.forEach((ic, idx) => {
+          if (horizontal) {
+            const step = g.soc.w / Math.max(1, enabled.length);
+            ic.x = Math.round(g.soc.x + idx * step + 48);
+            ic.y = Math.round(g.soc.y + g.soc.h / 2);
+          } else {
+            const step = Math.min(66, (g.soc.h - 40) / Math.max(1, enabled.length));
+            ic.x = Math.round(g.soc.x + 68);
+            ic.y = Math.round(g.soc.y + 52 + idx * step);
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 4. HISTORY STACK (UNDO / REDO)
+    // =========================================================================
+    let historyStack = [], historyIdx = -1;
+    function captureSnapshot() {
+      return JSON.stringify({
+        layoutMode: state.layoutMode, format: state.format, paletteMode: state.paletteMode,
+        swatchShape: state.swatchShape, nitroColors: state.nitroColors, swatches: state.swatches,
+        glass: state.glass, bg: state.bg, thread: state.thread,
+        particles: { ...state.particles, list: [] },
+        mediaMeta: Object.fromEntries(Object.entries(state.media).map(([k, v]) => [k, { zoom: v.zoom, panX: v.panX, panY: v.panY, grade: v.grade }])),
+        profilesMeta: state.profiles.map(p => ({ status: p.status, statusColor: p.statusColor, statusSize: p.statusSize, statusStroke: p.statusStroke, statusCircleMask: p.statusCircleMask, deco: { type: p.deco.type, color: p.deco.color, scale: p.deco.scale } })),
+        texts: state.texts,
+        socialIcons: state.socialIcons.map(({ customImg, ...r }) => r)
+      });
+    }
+    function pushHistory() {
+      window.scheduleSave?.();
+      const snap = captureSnapshot();
+      if (historyStack[historyIdx] === snap) return;
+      historyStack = historyStack.slice(0, historyIdx + 1);
+      historyStack.push(snap);
+      if (historyStack.length > 50) historyStack.shift();
+      historyIdx = historyStack.length - 1;
+      updateHistoryButtons();
+    }
+    function applySnapshot(snapStr) {
+      const d = JSON.parse(snapStr);
+      state.layoutMode = d.layoutMode; state.format = d.format; state.paletteMode = d.paletteMode;
+      state.swatchShape = d.swatchShape; state.nitroColors = d.nitroColors; state.swatches = d.swatches;
+      state.glass = d.glass; state.bg = d.bg; state.thread = d.thread;
+      Object.assign(state.particles, d.particles);
+      Object.entries(d.mediaMeta).forEach(([k, v]) => { if (state.media[k]) Object.assign(state.media[k], v); });
+      d.profilesMeta.forEach((pm, i) => {
+        Object.assign(state.profiles[i], { status: pm.status, statusColor: pm.statusColor, statusSize: pm.statusSize, statusStroke: pm.statusStroke, statusCircleMask: pm.statusCircleMask });
+        Object.assign(state.profiles[i].deco, pm.deco);
+      });
+      state.texts = d.texts;
+      state.socialIcons = d.socialIcons.map(ic => {
+        const old = state.socialIcons.find(x => x.id === ic.id);
+        return { ...ic, customImg: old ? old.customImg : null };
+      });
+      syncTopButtons(); resizeCanvasForFormat(); generateParticles(); rebuildBackground(); syncAllUI(); renderAll();
+    }
+    function undo() { if (historyIdx > 0) { historyIdx--; applySnapshot(historyStack[historyIdx]); updateHistoryButtons(); showToast('Отменено (Undo)'); } }
+    function redo() { if (historyIdx < historyStack.length - 1) { historyIdx++; applySnapshot(historyStack[historyIdx]); updateHistoryButtons(); showToast('Повторено (Redo)'); } }
+    function updateHistoryButtons() {
+      document.getElementById('undoBtn').disabled = historyIdx <= 0;
+      document.getElementById('redoBtn').disabled = historyIdx >= historyStack.length - 1;
+    }
+
+    // =========================================================================
+    // 5. COLOR UTILS & CUSTOM FIGMA COLOR PICKER
+    // =========================================================================
+    function rgbToHex(r, g, b) { const h = n => clamp(Math.round(n), 0, 255).toString(16).padStart(2, '0'); return `#${h(r)}${h(g)}${h(b)}`.toUpperCase(); }
+    function parseColorToRgba(str) {
+      if (!str) return { r: 255, g: 255, b: 255, a: 1 };
+      if (str.startsWith('rgb')) {
+        const m = str.match(/[\d.]+/g);
+        if (m && m.length >= 3) return { r: +m[0], g: +m[1], b: +m[2], a: m[3] !== undefined ? +m[3] : 1 };
+      }
+      const c = str.replace('#', '');
+      const n = parseInt(c.length === 3 ? c.split('').map(x => x + x).join('') : c.slice(0, 6), 16) || 0;
+      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255, a: 1 };
+    }
+    function rgbaToCss(r, g, b, a = 1) { return a >= 0.995 ? rgbToHex(r, g, b) : `rgba(${Math.round(r)},${Math.round(g)},${Math.round(b)},${Number(a.toFixed(2))})`; }
+    function hexWithAlpha(hex, a) { const { r, g, b, a: ba } = parseColorToRgba(hex); return `rgba(${r},${g},${b},${(ba * a).toFixed(3)})`; }
+    function rgbToHsv(r, g, b) {
+      r /= 255; g /= 255; b /= 255; const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+      let h = 0; if (d !== 0) { if (max === r) h = ((g - b) / d) % 6; else if (max === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h *= 60; if (h < 0) h += 360; }
+      return { h, s: max === 0 ? 0 : d / max, v: max };
+    }
+    function hsvToRgb(h, s, v) {
+      const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c;
+      let r = 0, g = 0, b = 0;
+      if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; }
+      else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+      return { r: Math.round((r + m) * 255), g: Math.round((g + m) * 255), b: Math.round((b + m) * 255) };
+    }
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255; const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0, l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min; s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        if (max === r) h = (g - b) / d + (g < b ? 6 : 0); else if (max === g) h = (b - r) / d + 2; else h = (r - g) / d + 4; h /= 6;
+      }
+      return { h: h * 360, s: s * 100, l: l * 100 };
+    }
+    function hslToRgb(h, s, l) {
+      h = ((h % 360) + 360) % 360 / 360; s = clamp(s, 0, 100) / 100; l = clamp(l, 0, 100) / 100;
+      if (s === 0) { const v = Math.round(l * 255); return { r: v, g: v, b: v }; }
+      const f = (p, q, t) => { if (t < 0) t += 1; if (t > 1) t -= 1; if (t < 1/6) return p + (q - p) * 6 * t; if (t < 1/2) return q; if (t < 2/3) return p + (q - p) * (2/3 - t) * 6; return p; };
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+      return { r: Math.round(f(p, q, h + 1/3) * 255), g: Math.round(f(p, q, h) * 255), b: Math.round(f(p, q, h - 1/3) * 255) };
+    }
+
+    const cp = { h: 0, s: 0, v: 1, a: 1, onChange: null, anchor: null, dragging: null };
+    const cpEl = document.getElementById('colorPickerPopover');
+    const cpSvBox = document.getElementById('cpSvBox'), cpHueBar = document.getElementById('cpHueBar'), cpAlphaBar = document.getElementById('cpAlphaBar');
+    if (!window.EyeDropper) document.getElementById('cpEyeDropperBtn').classList.add('hidden');
+
+    function openColorPicker(anchorEl, initialColor, onChange) {
+      const rgba = parseColorToRgba(initialColor), hsv = rgbToHsv(rgba.r, rgba.g, rgba.b);
+      cp.h = hsv.h; cp.s = hsv.s; cp.v = hsv.v; cp.a = rgba.a; cp.onChange = onChange; cp.anchor = anchorEl;
+      cpEl.classList.remove('hidden');
+      const r = anchorEl.getBoundingClientRect(), pw = 264, ph = 300;
+      let left = r.left - pw - 10; if (left < 10) left = r.right + 10; if (left + pw > window.innerWidth - 10) left = window.innerWidth - pw - 10;
+      let top = clamp(r.top - 20, 10, window.innerHeight - ph - 10);
+      cpEl.style.left = `${Math.round(left)}px`; cpEl.style.top = `${Math.round(top)}px`;
+      const box = document.getElementById('cpQuickSwatches'); box.innerHTML = '';
+      Array.from(new Set([...state.swatches.map(s => s.hex), '#FFFFFF', '#000000', '#38BDF8', '#23A55A', '#F23F43', ...state.recentColors])).slice(0, 16).forEach(hex => {
+        const b = document.createElement('button'); b.className = 'w-6 h-6 rounded-md border border-white/20 hover:scale-110 transition'; b.style.background = hex;
+        b.onclick = () => { const c = parseColorToRgba(hex), hv = rgbToHsv(c.r, c.g, c.b); cp.h = hv.h; cp.s = hv.s; cp.v = hv.v; updateCpUI(true); };
+        box.appendChild(b);
+      });
+      updateCpUI(false);
+    }
+    function closeColorPicker() { if (!cpEl.classList.contains('hidden')) { cpEl.classList.add('hidden'); cp.onChange = null; pushHistory(); } }
+    function updateCpUI(emit = true) {
+      const rgb = hsvToRgb(cp.h, cp.s, cp.v), hex = rgbToHex(rgb.r, rgb.g, rgb.b), pure = hsvToRgb(cp.h, 1, 1);
+      cpSvBox.style.backgroundColor = `rgb(${pure.r},${pure.g},${pure.b})`;
+      document.getElementById('cpSvCursor').style.left = `${cp.s * 100}%`;
+      document.getElementById('cpSvCursor').style.top = `${(1 - cp.v) * 100}%`;
+      document.getElementById('cpHueThumb').style.left = `${(cp.h / 360) * 100}%`;
+      document.getElementById('cpAlphaThumb').style.left = `${cp.a * 100}%`;
+      document.getElementById('cpAlphaGrad').style.background = `linear-gradient(to right, rgba(${rgb.r},${rgb.g},${rgb.b},0), rgb(${rgb.r},${rgb.g},${rgb.b}))`;
+      document.getElementById('cpHexInput').value = hex;
+      document.getElementById('cpRInput').value = rgb.r; document.getElementById('cpGInput').value = rgb.g; document.getElementById('cpBInput').value = rgb.b;
+      if (emit && cp.onChange) cp.onChange(rgbaToCss(rgb.r, rgb.g, rgb.b, cp.a), hex);
+    }
+    function onCpHexInput(v) { const c = v.trim().replace('#', ''); if (/^[0-9a-fA-F]{6}$/.test(c)) { const r = parseColorToRgba('#' + c), h = rgbToHsv(r.r, r.g, r.b); cp.h = h.h; cp.s = h.s; cp.v = h.v; updateCpUI(true); } }
+    function onCpRgbInput() { const h = rgbToHsv(clamp(+document.getElementById('cpRInput').value||0,0,255), clamp(+document.getElementById('cpGInput').value||0,0,255), clamp(+document.getElementById('cpBInput').value||0,0,255)); cp.h = h.h; cp.s = h.s; cp.v = h.v; updateCpUI(true); }
+    async function runEyeDropper() { try { const res = await new EyeDropper().open(); onCpHexInput(res.sRGBHex); } catch (_) {} }
+    function handleCpPointer(e) {
+      if (!cp.dragging) return; e.preventDefault();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX, cy = e.touches ? e.touches[0].clientY : e.clientY;
+      if (cp.dragging === 'sv') { const r = cpSvBox.getBoundingClientRect(); cp.s = clamp((cx - r.left) / r.width, 0, 1); cp.v = clamp(1 - (cy - r.top) / r.height, 0, 1); }
+      else if (cp.dragging === 'hue') { const r = cpHueBar.getBoundingClientRect(); cp.h = clamp(((cx - r.left) / r.width) * 360, 0, 360); }
+      else if (cp.dragging === 'alpha') { const r = cpAlphaBar.getBoundingClientRect(); cp.a = clamp((cx - r.left) / r.width, 0, 1); }
+      updateCpUI(true);
+    }
+    ['mousedown', 'touchstart'].forEach(ev => {
+      cpSvBox.addEventListener(ev, e => { cp.dragging = 'sv'; handleCpPointer(e); }, { passive: false });
+      cpHueBar.addEventListener(ev, e => { cp.dragging = 'hue'; handleCpPointer(e); }, { passive: false });
+      cpAlphaBar.addEventListener(ev, e => { cp.dragging = 'alpha'; handleCpPointer(e); }, { passive: false });
+    });
+    window.addEventListener('mousemove', handleCpPointer); window.addEventListener('touchmove', handleCpPointer, { passive: false });
+    window.addEventListener('mouseup', () => cp.dragging = null); window.addEventListener('touchend', () => cp.dragging = null);
+    document.addEventListener('mousedown', e => { if (!cpEl.classList.contains('hidden') && !cpEl.contains(e.target) && (!cp.anchor || !cp.anchor.contains(e.target))) closeColorPicker(); });
+
+    // =========================================================================
+    // 6. DEMO MANGA ART, K-MEANS PALETTE & PROCEDURAL PARTICLES
+    // =========================================================================
+    function createDemoBanner(variant = 0) {
+      const c = document.createElement('canvas'); c.width = 1200; c.height = 420; const g = c.getContext('2d');
+      const bg = g.createLinearGradient(0, 0, 1200, 420);
+      bg.addColorStop(0, variant === 0 ? '#F4F5F7' : '#ECEEF2'); bg.addColorStop(1, variant === 0 ? '#DCDFE5' : '#D2D6DF');
+      g.fillStyle = bg; g.fillRect(0, 0, 1200, 420);
+      g.fillStyle = 'rgba(20,22,28,0.06)';
+      for (let y = 12; y < 420; y += 16) for (let x = 12; x < 1200; x += 16) { g.beginPath(); g.arc(x + ((y / 16) % 2) * 8, y, 1.5, 0, Math.PI * 2); g.fill(); }
+      g.save(); g.translate(600, 210); g.strokeStyle = '#111216'; g.fillStyle = '#111216';
+      [-210, 210].forEach((ox, idx) => {
+        g.save(); g.translate(ox, idx === 0 ? 8 : -8); g.rotate(idx === 0 ? -0.05 : 0.05);
+        g.lineWidth = 10; g.beginPath(); g.moveTo(-110, -10); g.quadraticCurveTo(0, -58, 115, -6); g.stroke();
+        g.lineWidth = 4; g.beginPath(); g.moveTo(-90, 26); g.quadraticCurveTo(0, 42, 95, 20); g.stroke();
+        g.beginPath(); g.arc(0, 2, 34, 0, Math.PI * 2); g.fillStyle = '#1D1F26'; g.fill();
+        g.beginPath(); g.arc(0, 2, 16, 0, Math.PI * 2); g.fillStyle = '#07080A'; g.fill();
+        g.beginPath(); g.arc(-11, -10, 8, 0, Math.PI * 2); g.fillStyle = '#FFFFFF'; g.fill();
+        g.restore();
+      });
+      g.restore(); return c;
+    }
+    function createDemoAvatar(variant = 0) {
+      const c = document.createElement('canvas'); c.width = 400; c.height = 400; const g = c.getContext('2d');
+      g.fillStyle = variant === 0 ? '#F2F3F5' : '#E7E9EE'; g.fillRect(0, 0, 400, 400);
+      g.fillStyle = '#121318'; g.beginPath(); g.ellipse(200, 390, 145, 115, 0, Math.PI, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(200, 175, 108, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#FAFAFC'; g.beginPath(); g.ellipse(200, 198, 66, 78, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#121318';
+      g.beginPath(); g.moveTo(120, 175); g.quadraticCurveTo(160, 115, 200, 165); g.quadraticCurveTo(235, 115, 280, 178); g.lineTo(275, 115); g.lineTo(125, 115); g.closePath(); g.fill();
+      g.fillRect(162, 196, 22, 7); g.fillRect(216, 196, 22, 7); return c;
+    }
+
+    // Procedural Noise Tile
+    const grainCanvas = document.createElement('canvas'); grainCanvas.width = 160; grainCanvas.height = 160;
+    (function buildGrain() {
+      const g = grainCanvas.getContext('2d'), id = g.createImageData(160, 160);
+      for (let i = 0; i < id.data.length; i += 4) {
+        const v = Math.random() * 255;
+        id.data[i] = v; id.data[i + 1] = v; id.data[i + 2] = v; id.data[i + 3] = 28;
+      }
+      g.putImageData(id, 0, 0);
+    })();
+
+    function seededRand(s) { let x = Math.sin(s) * 10000; return x - Math.floor(x); }
+    function generateParticles() {
+      const list = [], n = state.particles.density, seed = state.particles.seed * 97;
+      for (let i = 0; i < n; i++) {
+        const r = k => seededRand(seed + i * 17 + k);
+        const kinds = ['feathers', 'sparks', 'petals', 'snow'];
+        const kind = state.particles.type === 'mixed' ? kinds[i % kinds.length] : state.particles.type;
+        list.push({
+          kind, x: r(1), y: r(2), z: 0.35 + r(3) * 0.9,
+          angle: r(4) * Math.PI * 2, spin: (r(5) - 0.5) * 0.8,
+          vx: (r(6) - 0.5) * 0.03, vy: 0.02 + r(7) * 0.04,
+          alpha: 0.16 + r(8) * 0.45
+        });
+      }
+      state.particles.list = list;
+    }
+    function shuffleParticles() { state.particles.seed++; generateParticles(); renderAll(); }
+
+    function reExtractPalette(shuffle = false) {
+      if (shuffle) state.paletteVariation = (state.paletteVariation + 1) % 6;
+      const sc = document.createElement('canvas'); sc.width = 64; sc.height = 64;
+      const sg = sc.getContext('2d', { willReadFrequently: true });
+      const keys = state.layoutMode === 'single' ? ['banner1', 'avatar1'] : ['banner1', 'avatar1', 'banner2', 'avatar2'];
+      const pixels = []; let satSum = 0;
+      keys.forEach(k => {
+        const sl = state.media[k]; if (!sl || !sl.img) return;
+        sg.clearRect(0, 0, 64, 64); sg.drawImage(sl.img, 0, 0, 64, 64);
+        const d = sg.getImageData(0, 0, 64, 64).data;
+        for (let i = 0; i < d.length; i += 16) {
+          if (d[i + 3] < 128) continue;
+          satSum += rgbToHsl(d[i], d[i + 1], d[i + 2]).s;
+          pixels.push([d[i], d[i + 1], d[i + 2]]);
+        }
+      });
+      const isMono = !pixels.length || (satSum / pixels.length) < 11;
+      state.isMonochromeArt = isMono;
+      document.getElementById('artTypeBadge').textContent = isMono ? 'Монохром арт' : 'Цветной арт';
+
+      let gen = ['#FFFFFF', '#000000', '#B5B8BE', '#1B1C20'], pN = '#1D1E24', aN = '#111216';
+      if (pixels.length && !(isMono && state.paletteMode === 'nitro') && state.paletteMode !== 'mono') {
+        const k = 5, cent = [], step = Math.max(1, Math.floor(pixels.length / k));
+        for (let i = 0; i < k; i++) cent.push([...pixels[(i * step + state.paletteVariation * 11) % pixels.length]]);
+        for (let it = 0; it < 7; it++) {
+          const sum = Array.from({ length: k }, () => [0, 0, 0, 0]);
+          for (let p = 0; p < pixels.length; p++) {
+            const [r, g, b] = pixels[p]; let bi = 0, bd = 1e9;
+            for (let c = 0; c < k; c++) { const d = (r - cent[c][0]) ** 2 + (g - cent[c][1]) ** 2 + (b - cent[c][2]) ** 2; if (d < bd) { bd = d; bi = c; } }
+            sum[bi][0] += r; sum[bi][1] += g; sum[bi][2] += b; sum[bi][3]++;
+          }
+          for (let c = 0; c < k; c++) if (sum[c][3]) { cent[c][0] = sum[c][0] / sum[c][3]; cent[c][1] = sum[c][1] / sum[c][3]; cent[c][2] = sum[c][2] / sum[c][3]; }
+        }
+        const sorted = cent.map(([r, g, b]) => ({ r, g, b, hsl: rgbToHsl(r, g, b) })).sort((a, b) => b.hsl.s - a.hsl.s);
+        const c0 = sorted[0].hsl, c1 = (sorted[1] || sorted[0]).hsl;
+        const pr = hslToRgb(c0.h, clamp(c0.s * 0.45, 14, 34), 13), ar = hslToRgb(c1.h, clamp(c1.s * 0.65, 22, 48), 11);
+        pN = rgbToHex(pr.r, pr.g, pr.b); aN = rgbToHex(ar.r, ar.g, ar.b);
+        if (state.paletteMode === 'nitro') {
+          const l1 = hslToRgb(c0.h, clamp(c0.s, 25, 70), 78), l2 = hslToRgb(c1.h, clamp(c1.s * 0.85, 25, 60), 52);
+          gen = [pN, aN, rgbToHex(l1.r, l1.g, l1.b), rgbToHex(l2.r, l2.g, l2.b)];
+        } else gen = sorted.slice(0, 4).map(c => rgbToHex(c.r, c.g, c.b));
+      }
+      state.nitroColors = { primary: pN, accent: aN };
+      for (let i = 0; i < 4; i++) if (!state.swatches[i].locked) state.swatches[i].hex = gen[i % gen.length];
+      for (let i = 0; i < 4; i++) { const t = state.texts.find(x => x.id === `hex${i}`); if (t) t.text = state.swatches[i].hex; }
+      renderSwatchesUI(); updatePostText(); rebuildBackground(); renderAll();
+    }
+
+    // =========================================================================
+    // 7. CANVAS RENDERING ENGINE
+    // =========================================================================
+    const mainCanvas = document.getElementById('previewCanvas');
+    const ctx = mainCanvas.getContext('2d');
+    const bgCanvas = document.createElement('canvas'); const bgCtx = bgCanvas.getContext('2d');
+    const blurCanvas = document.createElement('canvas'); const blurCtx = blurCanvas.getContext('2d');
+    mainCanvas.addEventListener('dragstart', e => e.preventDefault());
+
+    let layerBounds = [], slotRects = {}, dragState = null, cropMode = null, snapGuides = { x: null, y: null };
+
+    function resizeCanvasForFormat() {
+      const { w, h } = getCanvasSize();
+      mainCanvas.width = w; mainCanvas.height = h;
+      bgCanvas.width = w; bgCanvas.height = h;
+      blurCanvas.width = w; blurCanvas.height = h;
+      document.getElementById('headerDimLabel').textContent = `${w}×${h} • ${state.format}`;
+      applyViewportZoom();
+    }
+
+    function applyViewportZoom() {
+      const { w, h } = getCanvasSize();
+      const wrap = document.getElementById('canvasScrollWrap');
+      const z = state.viewportZoom;
+      if (z === 'fit') {
+        const mw = Math.max(300, wrap.clientWidth - 24), mh = Math.max(260, wrap.clientHeight - 24);
+        const sc = Math.min(mw / w, mh / h, 1);
+        mainCanvas.style.width = `${Math.round(w * sc)}px`;
+        mainCanvas.style.height = `${Math.round(h * sc)}px`;
+      } else {
+        const sc = parseInt(z) / 100;
+        mainCanvas.style.width = `${Math.round(w * sc)}px`;
+        mainCanvas.style.height = `${Math.round(h * sc)}px`;
+      }
+    }
+    window.addEventListener('resize', applyViewportZoom);
+
+    function roundedRectPath(g, x, y, w, h, r) {
+      g.beginPath(); g.moveTo(x + r, y);
+      g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+      g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+    }
+
+    function drawSlotImage(g, slot, x, y, w, h) {
+      if (!slot || !slot.img) return;
+      const img = slot.img, gr = slot.grade;
+      const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+      const sc = Math.max(w / iw, h / ih) * slot.zoom;
+      const dw = iw * sc, dh = ih * sc;
+      const dx = x + (w - dw) / 2 + (slot.panX / 100) * (dw * 0.45);
+      const dy = y + (h - dh) / 2 + (slot.panY / 100) * (dh * 0.45);
+
+      g.save();
+      let flt = `brightness(${gr.brightness}%) contrast(${gr.contrast}%) saturate(${gr.saturation}%)`;
+      if (gr.blur > 0) flt += ` blur(${gr.blur}px)`;
+      if (gr.monoManga) flt = `grayscale(100%) contrast(${Math.max(135, gr.contrast)}%) brightness(${gr.brightness}%)`;
+      g.filter = flt;
+      g.drawImage(img, dx, dy, dw, dh);
+      g.restore();
+
+      if (gr.duotone) {
+        g.save();
+        g.globalCompositeOperation = 'color';
+        const dg = g.createLinearGradient(x, y, x, y + h);
+        dg.addColorStop(0, state.nitroColors.primary);
+        dg.addColorStop(1, state.swatches[2]?.hex || state.nitroColors.accent);
+        g.fillStyle = dg; g.fillRect(x, y, w, h);
+        g.restore();
+      }
+    }
+
+    function drawFeatherShape(g, x, y, scale, angle, alpha) {
+      g.save(); g.translate(x, y); g.rotate(angle); g.scale(scale, scale); g.globalAlpha = alpha;
+      const grad = g.createLinearGradient(-55, 0, 58, 0);
+      grad.addColorStop(0, 'rgba(255,255,255,0.05)'); grad.addColorStop(0.4, 'rgba(235,238,245,0.8)'); grad.addColorStop(1, 'rgba(255,255,255,0.12)');
+      g.fillStyle = grad; g.beginPath();
+      g.moveTo(-58, 3); g.bezierCurveTo(-28, -20, 24, -24, 60, -2); g.bezierCurveTo(28, 18, -20, 16, -58, 3); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.6)'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(-72, 6); g.quadraticCurveTo(0, -3, 56, -2); g.stroke();
+      g.restore();
+    }
+
+    function drawParticles(g, w, h, t) {
+      if (state.particles.type === 'none') return;
+      const spd = state.particles.speed, szMul = state.particles.size;
+      const tint = state.bg.autoTint && !state.isMonochromeArt ? state.swatches[2]?.hex || '#FFFFFF' : '#FFFFFF';
+      state.particles.list.forEach(p => {
+        const px = ((p.x + p.vx * t * spd) % 1 + 1) % 1 * w;
+        const py = ((p.y + p.vy * t * spd) % 1 + 1) % 1 * h;
+        const ang = p.angle + p.spin * t * spd;
+        const s = p.z * szMul;
+        g.save();
+        if (state.particles.depthBlur > 0 && p.z < 0.7) g.filter = `blur(${Math.round((0.8 - p.z) * state.particles.depthBlur)}px)`;
+        if (p.kind === 'feathers') drawFeatherShape(g, px, py, s * 0.85, ang, p.alpha);
+        else if (p.kind === 'sparks') {
+          g.globalAlpha = p.alpha * (0.7 + 0.3 * Math.sin(t * 4 + p.angle));
+          const rg = g.createRadialGradient(px, py, 0, px, py, 10 * s);
+          rg.addColorStop(0, '#FFFFFF'); rg.addColorStop(0.4, tint); rg.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = rg; g.beginPath(); g.arc(px, py, 10 * s, 0, Math.PI * 2); g.fill();
+        } else if (p.kind === 'petals') {
+          g.translate(px, py); g.rotate(ang); g.globalAlpha = p.alpha;
+          g.fillStyle = tint; g.beginPath(); g.ellipse(0, 0, 12 * s, 6 * s, 0, 0, Math.PI * 2); g.fill();
+        } else {
+          g.globalAlpha = p.alpha; g.fillStyle = '#FFFFFF';
+          g.beginPath(); g.arc(px, py, 4.5 * s, 0, Math.PI * 2); g.fill();
+        }
+        g.restore();
+      });
+    }
+
+    function rebuildBackground(t = 0) {
+      const { w, h } = getCanvasSize();
+      bgCtx.clearRect(0, 0, w, h);
+      bgCtx.fillStyle = '#08080A'; bgCtx.fillRect(0, 0, w, h);
+
+      if (state.media.bg.img) {
+        drawSlotImage(bgCtx, state.media.bg, 0, 0, w, h);
+        bgCtx.fillStyle = 'rgba(8,8,12,0.52)'; bgCtx.fillRect(0, 0, w, h);
+      }
+
+      const breathe = 1 + 0.08 * Math.sin(t * Math.PI * 2 * 0.25);
+      const fi = state.bg.fogIntensity * breathe;
+      const c1 = state.bg.autoTint && !state.isMonochromeArt ? state.nitroColors.accent : '#3F3F46';
+      const c2 = state.bg.autoTint && !state.isMonochromeArt ? state.nitroColors.primary : '#27272A';
+
+      const m1 = bgCtx.createRadialGradient(w * 0.78, h * 0.22, 30, w * 0.78, h * 0.22, Math.max(w, h) * 0.45);
+      m1.addColorStop(0, hexWithAlpha(c1, 0.55 * fi)); m1.addColorStop(1, 'rgba(8,8,10,0)');
+      bgCtx.fillStyle = m1; bgCtx.fillRect(0, 0, w, h);
+
+      const m2 = bgCtx.createRadialGradient(w * 0.2, h * 0.82, 30, w * 0.2, h * 0.82, Math.max(w, h) * 0.42);
+      m2.addColorStop(0, hexWithAlpha(c2, 0.6 * fi)); m2.addColorStop(1, 'rgba(8,8,10,0)');
+      bgCtx.fillStyle = m2; bgCtx.fillRect(0, 0, w, h);
+
+      drawParticles(bgCtx, w, h, t);
+
+      blurCtx.clearRect(0, 0, w, h);
+      blurCtx.save();
+      if (state.glass.blur > 0) blurCtx.filter = `blur(${state.glass.blur}px)`;
+      blurCtx.drawImage(bgCanvas, 0, 0);
+      blurCtx.restore();
+    }
+
+    function drawGlassCard(x, y, w, h, r, useNitro = true) {
+      const topCol = useNitro ? state.nitroColors.primary : '#1C1C22';
+      const botCol = useNitro ? state.nitroColors.accent : '#121216';
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.62)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 20;
+      roundedRectPath(ctx, x, y, w, h, r); ctx.fillStyle = 'rgba(10,10,14,0.8)'; ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      roundedRectPath(ctx, x, y, w, h, r); ctx.clip();
+      ctx.drawImage(blurCanvas, 0, 0);
+      const grad = ctx.createLinearGradient(x, y, x, y + h);
+      grad.addColorStop(0, hexWithAlpha(topCol, state.glass.opacity));
+      grad.addColorStop(1, hexWithAlpha(botCol, Math.min(0.96, state.glass.opacity + 0.06)));
+      ctx.fillStyle = grad; ctx.fillRect(x, y, w, h);
+      const hl = ctx.createLinearGradient(x, y, x, y + 60);
+      hl.addColorStop(0, 'rgba(255,255,255,0.06)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = hl; ctx.fillRect(x, y, w, 60);
+      ctx.restore();
+
+      ctx.save();
+      roundedRectPath(ctx, x + 1, y + 1, w - 2, h - 2, r);
+      if (state.glass.neonBorder) {
+        ctx.shadowColor = state.swatches[2]?.hex || '#38BDF8'; ctx.shadowBlur = 18;
+        ctx.strokeStyle = hexWithAlpha(state.swatches[2]?.hex || '#38BDF8', 0.65); ctx.lineWidth = 2.2;
+      } else {
+        const bg = ctx.createLinearGradient(x, y, x, y + h);
+        bg.addColorStop(0, `rgba(255,255,255,${state.glass.borderAlpha})`);
+        bg.addColorStop(1, `rgba(255,255,255,${state.glass.borderAlpha * 0.25})`);
+        ctx.strokeStyle = bg; ctx.lineWidth = 2;
+      }
+      ctx.stroke(); ctx.restore();
+    }
+
+    function drawAvatarDecoration(deco, cx, cy, r) {
+      if (!deco || deco.type === 'none') return;
+      ctx.save(); ctx.translate(cx, cy); ctx.scale(deco.scale, deco.scale);
+      if (deco.type === 'custom' && deco.customImg) {
+        const s = r * 2.55; ctx.drawImage(deco.customImg, -s / 2, -s / 2, s, s);
+      } else if (deco.type === 'cat_ears') {
+        ctx.fillStyle = '#18181B'; ctx.strokeStyle = deco.color; ctx.lineWidth = 4;
+        [-1, 1].forEach(dir => {
+          ctx.beginPath(); ctx.moveTo(dir * r * 0.32, -r * 0.92); ctx.lineTo(dir * r * 0.96, -r * 1.38); ctx.lineTo(dir * r * 0.92, -r * 0.48); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = hexWithAlpha(deco.color, 0.35);
+          ctx.beginPath(); ctx.moveTo(dir * r * 0.45, -r * 0.9); ctx.lineTo(dir * r * 0.85, -r * 1.2); ctx.lineTo(dir * r * 0.82, -r * 0.62); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#18181B';
+        });
+      } else if (deco.type === 'wings') {
+        ctx.strokeStyle = deco.color; ctx.fillStyle = hexWithAlpha(deco.color, 0.22); ctx.lineWidth = 3;
+        [-1, 1].forEach(dir => {
+          for (let i = 0; i < 3; i++) {
+            ctx.beginPath();
+            ctx.ellipse(dir * (r * 1.15 + i * 10), -r * 0.2 + i * 24, r * 0.55 - i * 8, r * 0.17, dir * (-0.35 + i * 0.25), 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+          }
+        });
+      } else if (deco.type === 'chains') {
+        ctx.strokeStyle = deco.color; ctx.lineWidth = 3.5;
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2;
+          ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(r * 1.13, 0, 8, 14, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        }
+      } else if (deco.type === 'sakura') {
+        ctx.fillStyle = deco.color;
+        for (let i = 0; i < 9; i++) {
+          const a = (i / 9) * Math.PI * 2 + 0.3;
+          ctx.save(); ctx.rotate(a); ctx.translate(r * 1.14, 0); ctx.rotate(0.5);
+          ctx.beginPath(); ctx.ellipse(0, 0, 12, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+      } else if (deco.type === 'neon_halo') {
+        ctx.shadowColor = deco.color; ctx.shadowBlur = 24; ctx.strokeStyle = deco.color; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(0, 0, r * 1.14, 0, Math.PI * 2); ctx.stroke();
+      } else if (deco.type === 'spikes') {
+        ctx.fillStyle = deco.color;
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2;
+          ctx.save(); ctx.rotate(a);
+          ctx.beginPath(); ctx.moveTo(r * 1.06, -7); ctx.lineTo(r * 1.28, 0); ctx.lineTo(r * 1.06, 7); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawProfileCard(idx, rect) {
+      const { x, y, w, h, avAlign } = rect;
+      drawGlassCard(x, y, w, h, state.glass.radius, true);
+      const pad = 26, bx = x + pad, by = y + pad, bw = w - pad * 2, bh = Math.round(h * 0.48);
+      const bKey = idx === 0 ? 'banner1' : 'banner2', aKey = idx === 0 ? 'avatar1' : 'avatar2';
+      slotRects[bKey] = { x: bx, y: by, w: bw, h: bh, type: 'rect' };
+
+      ctx.save(); roundedRectPath(ctx, bx, by, bw, bh, 18); ctx.clip();
+      ctx.fillStyle = '#18181B'; ctx.fillRect(bx, by, bw, bh);
+      drawSlotImage(ctx, state.media[bKey], bx, by, bw, bh);
+      ctx.restore();
+
+      const avR = Math.round(Math.min(w, h) * 0.155);
+      const avCx = avAlign === 'left' ? bx + avR + 24 : bx + bw - avR - 24;
+      const avCy = by + bh - 10;
+      slotRects[aKey] = { x: avCx - avR, y: avCy - avR, w: avR * 2, h: avR * 2, cx: avCx, cy: avCy, r: avR, type: 'circle' };
+
+      const cutCol = state.nitroColors.primary;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(avCx, avCy, avR + 17, 0, Math.PI * 2); ctx.fillStyle = cutCol; ctx.fill();
+      ctx.beginPath(); ctx.arc(avCx, avCy, avR + 9, 0, Math.PI * 2); ctx.fillStyle = '#B5B8BE'; ctx.fill();
+      ctx.beginPath(); ctx.arc(avCx, avCy, avR + 5, 0, Math.PI * 2); ctx.fillStyle = cutCol; ctx.fill();
+      ctx.restore();
+
+      ctx.save(); ctx.beginPath(); ctx.arc(avCx, avCy, avR, 0, Math.PI * 2); ctx.clip();
+      ctx.fillStyle = '#111114'; ctx.fillRect(avCx - avR, avCy - avR, avR * 2, avR * 2);
+      drawSlotImage(ctx, state.media[aKey], avCx - avR, avCy - avR, avR * 2, avR * 2);
+      ctx.restore();
+
+      const prof = state.profiles[idx];
+      drawAvatarDecoration(prof.deco, avCx, avCy, avR);
+
+      if (prof.status !== 'none') {
+        const cols = { online: '#23A55A', idle: '#F0B232', dnd: '#F23F43', offline: '#80848E' };
+        const stR = prof.statusSize / 2;
+        const stX = avCx + Math.cos(Math.PI * 0.24) * (avR + 4), stY = avCy + Math.sin(Math.PI * 0.24) * (avR + 4);
+        ctx.save();
+        if (prof.statusStroke > 0) { ctx.beginPath(); ctx.arc(stX, stY, stR + prof.statusStroke, 0, Math.PI * 2); ctx.fillStyle = cutCol; ctx.fill(); }
+        if (prof.status === 'customImg' && prof.statusImg) {
+          if (prof.statusCircleMask) { ctx.beginPath(); ctx.arc(stX, stY, stR, 0, Math.PI * 2); ctx.clip(); }
+          ctx.drawImage(prof.statusImg, stX - stR, stY - stR, stR * 2, stR * 2);
+        } else {
+          ctx.beginPath(); ctx.arc(stX, stY, stR, 0, Math.PI * 2);
+          ctx.fillStyle = prof.status === 'customColor' ? prof.statusColor : (cols[prof.status] || '#23A55A'); ctx.fill();
+        }
+        ctx.restore();
+      }
+      return { avCx, avCy, avR };
+    }
+
+    function drawConnectingThread(p1, p2, dir, t) {
+      if (!state.thread.enabled) return;
+      const col = state.thread.autoColor ? (state.swatches[2]?.hex || '#FFFFFF') : state.thread.color;
+      const pulse = 0.8 + 0.2 * Math.sin(t * Math.PI * 2 * 0.5);
+      const drawCurve = (offset, alpha) => {
+        ctx.save();
+        ctx.strokeStyle = hexWithAlpha(col, alpha * pulse);
+        ctx.lineWidth = state.thread.thickness;
+        if (state.thread.style === 'spark') ctx.setLineDash([10, 12]);
+        if (state.thread.glow > 0) { ctx.shadowColor = col; ctx.shadowBlur = state.thread.glow * pulse; }
+        ctx.beginPath();
+        const c = state.thread.curvature + offset;
+        if (dir === 'h') {
+          const mx = (p1.avCx + p2.avCx) / 2;
+          ctx.moveTo(p1.avCx + p1.avR + 16, p1.avCy);
+          ctx.bezierCurveTo(mx, p1.avCy - c, mx, p2.avCy + c, p2.avCx - p2.avR - 16, p2.avCy);
+        } else {
+          const my = (p1.avCy + p2.avCy) / 2;
+          ctx.moveTo(p1.avCx, p1.avCy + p1.avR + 16);
+          ctx.bezierCurveTo(p1.avCx + c, my, p2.avCx - c, my, p2.avCx, p2.avCy - p2.avR - 16);
+        }
+        ctx.stroke(); ctx.restore();
+      };
+      drawCurve(0, 0.85);
+      if (state.thread.style === 'double') drawCurve(-state.thread.curvature * 1.4, 0.45);
+    }
+
+    function buildFillStyle(item, x, y, w, h, t = 0) {
+      if (item.fillType !== 'gradient' || !item.gradStops || item.gradStops.length < 2) return item.color;
+      const ang = item.gradAngle + (state.animating ? Math.sin(t * 2) * 18 : 0);
+      const rad = ((ang - 90) * Math.PI) / 180;
+      const cx = x + w / 2, cy = y + h / 2, hd = Math.sqrt(w * w + h * h) / 2;
+      const g = ctx.createLinearGradient(cx - Math.cos(rad) * hd, cy - Math.sin(rad) * hd, cx + Math.cos(rad) * hd, cy + Math.sin(rad) * hd);
+      [...item.gradStops].sort((a, b) => a.pos - b.pos).forEach(s => g.addColorStop(clamp(s.pos / 100, 0, 1), s.color));
+      return g;
+    }
+
+    function getVisibleLayers() {
+      const g = getLayoutGeometry(), list = [];
+      state.texts.forEach(t => {
+        if (!t.visible) return;
+        if (t.modeOnly && t.modeOnly !== state.layoutMode) return;
+        list.push(t);
+      });
+      if (g.soc) state.socialIcons.forEach(ic => { if (ic.enabled && ic.visible) list.push(ic); });
+      return list;
+    }
+
+    function alignPalette(pal) {
+      if (!pal || pal.dir !== 'h') return;
+      const single = state.layoutMode === 'single';
+      const cols = single && state.format === '1:1' ? 2 : 4, off = single ? 56 : 54, cell = pal.w / cols;
+      ctx.save();
+      for (let i = 0; i < 4; i++) {
+        const l = state.texts.find(x => x.id === `hex${i}`);
+        if (!l || l.manual) continue;
+        ctx.font = `${l.fontWeight} ${l.fontSize}px "${l.fontFamily}", sans-serif`;
+        const chars = l.text.split('');
+        const tw = chars.reduce((a, c) => a + ctx.measureText(c).width, 0) + (l.letterSpacing || 0) * Math.max(0, chars.length - 1);
+        l.x = Math.round(pal.x + cell * (i % cols + 0.5) + (off - tw) / 2);
+      }
+      ctx.restore();
+    }
+
+    function renderAll(forExport = false, t = state.animTime) {
+      const { w, h } = getCanvasSize(), g = getLayoutGeometry();
+      layerBounds = []; slotRects = {};
+      alignPalette(g.pal);
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(bgCanvas, 0, 0);
+
+      if (state.layoutMode === 'single') {
+        drawProfileCard(0, g.c1);
+        drawGlassCard(g.pal.x, g.pal.y, g.pal.w, g.pal.h, state.glass.radius, false);
+        state.swatches.forEach((sw, i) => {
+          const tx = state.texts.find(x => x.id === `hex${i}`); if (!tx) return;
+          const sz = g.pal.dir === 'v' ? 50 : 38, sx = tx.x - sz - 18, sy = tx.y - sz / 2;
+          ctx.save();
+          if (state.swatchShape === 'circle') { ctx.beginPath(); ctx.arc(sx + sz / 2, sy + sz / 2, sz / 2, 0, Math.PI * 2); }
+          else roundedRectPath(ctx, sx, sy, sz, sz, 10);
+          ctx.fillStyle = sw.hex; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+        });
+        if (g.soc) drawGlassCard(g.soc.x, g.soc.y, g.soc.w, g.soc.h, state.glass.radius, false);
+      } else {
+        // Shimmering tapered divider
+        const lw = Math.min(w * 0.65, 820), ly = g.dividerY;
+        const shim = 0.85 + 0.15 * Math.sin(t * 4);
+        const lg = ctx.createLinearGradient(w / 2 - lw / 2, ly, w / 2 + lw / 2, ly);
+        lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, `rgba(255,255,255,${shim})`); lg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.save(); ctx.filter = 'blur(8px)'; ctx.fillStyle = lg; ctx.beginPath(); ctx.ellipse(w / 2, ly, lw * 0.34, 4, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        ctx.save(); ctx.fillStyle = lg; ctx.beginPath(); ctx.ellipse(w / 2, ly, lw / 2, 2.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+
+        const p1 = drawProfileCard(0, g.c1);
+        const p2 = drawProfileCard(1, g.c2);
+        drawConnectingThread(p1, p2, g.threadDir, t);
+
+        drawGlassCard(g.pal.x, g.pal.y, g.pal.w, g.pal.h, Math.min(58, g.pal.h / 2), false);
+        state.swatches.forEach((sw, i) => {
+          const tx = state.texts.find(x => x.id === `hex${i}`); if (!tx) return;
+          const sz = 40, sx = tx.x - sz - 14, sy = tx.y - sz / 2;
+          ctx.save();
+          if (state.swatchShape === 'circle') { ctx.beginPath(); ctx.arc(sx + sz / 2, sy + sz / 2, sz / 2, 0, Math.PI * 2); }
+          else roundedRectPath(ctx, sx, sy, sz, sz, 10);
+          ctx.fillStyle = sw.hex; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
+        });
+        if (g.soc) drawGlassCard(g.soc.x, g.soc.y, g.soc.w, g.soc.h, state.glass.radius, false);
+      }
+
+      // Render interactive layers
+      getVisibleLayers().forEach(layer => {
+        if (layer.kind === 'text') {
+          if (!layer.text) return;
+          ctx.save();
+          ctx.font = `${layer.fontWeight} ${layer.fontSize}px "${layer.fontFamily}", sans-serif`;
+          ctx.globalAlpha = layer.opacity; ctx.textBaseline = 'middle';
+          const chars = layer.text.split(''), ws = chars.map(c => ctx.measureText(c).width);
+          const tw = ws.reduce((a, b) => a + b, 0) + (layer.letterSpacing || 0) * Math.max(0, chars.length - 1);
+          const th = layer.fontSize * 1.15, ox = layer.align === 'center' ? -tw / 2 : (layer.isPill ? 18 : 0);
+          ctx.translate(layer.x, layer.y); if (layer.rotation) ctx.rotate((layer.rotation * Math.PI) / 180);
+          if (layer.isPill) {
+            const px = 18, py = 9, pw = tw + px * 2, ph = th + py * 1.4;
+            roundedRectPath(ctx, ox - px, -ph / 2, pw, ph, ph / 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 1.5; ctx.stroke();
+          }
+          if (layer.glowEnabled && layer.glow > 0) { ctx.shadowColor = hexWithAlpha(layer.glowColor || layer.color, 0.7); ctx.shadowBlur = layer.glow; }
+          ctx.fillStyle = buildFillStyle(layer, ox, -th / 2, tw, th, t);
+          let cx = ox; chars.forEach((c, i) => { ctx.fillText(c, cx, 1); cx += ws[i] + (layer.letterSpacing || 0); });
+          ctx.restore();
+          const pad = layer.isPill ? 16 : 8;
+          layerBounds.push({ id: layer.id, x: layer.x + ox - pad, y: layer.y - th / 2 - pad, w: tw + pad * 2, h: th + pad * 2, cx: layer.x, cy: layer.y });
+        } else {
+          // Social Icon + paired text
+          const sz = layer.size;
+          ctx.save(); ctx.globalAlpha = layer.opacity; ctx.translate(layer.x, layer.y);
+          if (layer.rotation) ctx.rotate((layer.rotation * Math.PI) / 180);
+          if (layer.glowEnabled && layer.glow > 0) { ctx.shadowColor = hexWithAlpha(layer.glowColor || layer.color, 0.7); ctx.shadowBlur = layer.glow; }
+          if (layer.customImg) ctx.drawImage(layer.customImg, -sz / 2, -sz / 2, sz, sz);
+          else { ctx.scale(sz / 24, sz / 24); ctx.translate(-12, -12); ctx.fillStyle = buildFillStyle(layer, 0, 0, 24, 24, t); ctx.fill(new Path2D(SOCIAL_PATHS[layer.socialKey] || SOCIAL_PATHS.custom)); }
+          ctx.restore();
+
+          ctx.save(); ctx.font = `500 ${Math.round(clamp(sz * 0.76, 18, 36))}px Inter, sans-serif`;
+          ctx.fillStyle = layer.color; ctx.globalAlpha = layer.opacity; ctx.textBaseline = 'middle';
+          const tw = ctx.measureText(layer.text).width;
+          ctx.fillText(layer.text, layer.x + sz / 2 + 16, layer.y + 1);
+          ctx.restore();
+          layerBounds.push({ id: layer.id, x: layer.x - sz / 2 - 8, y: layer.y - sz / 2 - 8, w: sz + 24 + tw, h: sz + 16, cx: layer.x, cy: layer.y });
+        }
+      });
+
+      // Film Grain Overlay
+      if (state.bg.grain > 0) {
+        ctx.save(); ctx.globalAlpha = state.bg.grain * 0.55;
+        ctx.fillStyle = ctx.createPattern(grainCanvas, 'repeat');
+        ctx.fillRect(0, 0, w, h); ctx.restore();
+      }
+
+      // Interactive Overlays (Never exported)
+      if (!forExport) {
+        if (cropMode && slotRects[cropMode.slotKey]) {
+          const sr = slotRects[cropMode.slotKey];
+          ctx.save(); ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 4; ctx.setLineDash([10, 6]);
+          if (sr.type === 'circle') { ctx.beginPath(); ctx.arc(sr.cx, sr.cy, sr.r + 2, 0, Math.PI * 2); ctx.stroke(); }
+          else ctx.strokeRect(sr.x, sr.y, sr.w, sr.h);
+          ctx.restore();
+        }
+        if (snapGuides.x !== null) {
+          ctx.save(); ctx.strokeStyle = '#FF4D8D'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
+          ctx.beginPath(); ctx.moveTo(snapGuides.x, 0); ctx.lineTo(snapGuides.x, h); ctx.stroke(); ctx.restore();
+        }
+        if (snapGuides.y !== null) {
+          ctx.save(); ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 5]);
+          ctx.beginPath(); ctx.moveTo(0, snapGuides.y); ctx.lineTo(w, snapGuides.y); ctx.stroke(); ctx.restore();
+        }
+        const sel = !cropMode && layerBounds.find(b => b.id === state.selectedLayerId);
+        if (sel) {
+          ctx.save(); ctx.strokeStyle = '#38BDF8'; ctx.lineWidth = 2; ctx.strokeRect(sel.x, sel.y, sel.w, sel.h);
+          ctx.fillStyle = '#FFFFFF';
+          [[sel.x, sel.y], [sel.x + sel.w, sel.y], [sel.x, sel.y + sel.h], [sel.x + sel.w, sel.y + sel.h]].forEach(([hx, hy]) => { ctx.fillRect(hx - 4, hy - 4, 8, 8); ctx.strokeRect(hx - 4, hy - 4, 8, 8); });
+          ctx.restore();
+        }
+      }
+    }
+
+    // =========================================================================
+    // 8. CANVAS INTERACTION (DRAG, SMART GUIDES, DOUBLE-CLICK CROP)
+    // =========================================================================
+    function getLayerById(id) { return state.texts.find(x => x.id === id) || state.socialIcons.find(x => x.id === id); }
+    function getCanvasCoords(e) {
+      const r = mainCanvas.getBoundingClientRect(), { w, h } = getCanvasSize();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX, cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: ((cx - r.left) / r.width) * w, y: ((cy - r.top) / r.height) * h };
+    }
+
+    let hintTimer;
+    function hideCropHint(ms) {
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => { const h = document.getElementById('cropHud'); h.style.opacity = '0'; h.style.pointerEvents = 'none'; }, ms);
+    }
+    function showCropHint() { const h = document.getElementById('cropHud'); h.style.opacity = '1'; h.style.pointerEvents = ''; hideCropHint(3500); }
+
+    function enterCropMode(slotKey) {
+      if (!slotRects[slotKey]) { showToast('Этот слот сейчас не виден на холсте'); return; }
+      selectMediaSlot(slotKey);
+      cropMode = { slotKey, dragging: false };
+      document.getElementById('cropHud').classList.remove('hidden'); showCropHint();
+      renderAll();
+    }
+    function exitCropMode() {
+      if (!cropMode) return;
+      cropMode = null; document.getElementById('cropHud').classList.add('hidden');
+      pushHistory(); renderAll();
+    }
+
+    mainCanvas.addEventListener('dblclick', e => {
+      const { x, y } = getCanvasCoords(e);
+      for (const [key, sr] of Object.entries(slotRects)) {
+        const hit = sr.type === 'circle' ? Math.hypot(x - sr.cx, y - sr.cy) <= sr.r : (x >= sr.x && x <= sr.x + sr.w && y >= sr.y && y <= sr.y + sr.h);
+        if (hit) { enterCropMode(key); return; }
+      }
+    });
+
+    mainCanvas.addEventListener('wheel', e => {
+      if (!cropMode) return; e.preventDefault(); hideCropHint(600);
+      const sl = state.media[cropMode.slotKey];
+      sl.zoom = clamp(sl.zoom + (e.deltaY < 0 ? 0.08 : -0.08), 0.5, 4);
+      renderAll();
+    }, { passive: false });
+
+    function onCanvasDown(e) {
+      const { x, y } = getCanvasCoords(e);
+      if (cropMode) {
+        const sr = slotRects[cropMode.slotKey];
+        const hit = sr && (sr.type === 'circle' ? Math.hypot(x - sr.cx, y - sr.cy) <= sr.r + 12 : (x >= sr.x && x <= sr.x + sr.w && y >= sr.y && y <= sr.y + sr.h));
+        if (hit) {
+          const sl = state.media[cropMode.slotKey];
+          cropMode.dragging = true; hideCropHint(600); cropMode.sx = x; cropMode.sy = y; cropMode.opx = sl.panX; cropMode.opy = sl.panY;
+        } else exitCropMode();
+        return;
+      }
+      for (let i = layerBounds.length - 1; i >= 0; i--) {
+        const b = layerBounds[i];
+        if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) {
+          selectLayer(b.id);
+          const item = getLayerById(b.id);
+          dragState = { id: b.id, sx: x, sy: y, ox: item.x, oy: item.y };
+          mainCanvas.style.cursor = 'grabbing'; return;
+        }
+      }
+      state.selectedLayerId = null; renderAll();
+    }
+
+    function onCanvasMove(e) {
+      const { x, y } = getCanvasCoords(e);
+      if (cropMode && cropMode.dragging) {
+        e.preventDefault();
+        const sl = state.media[cropMode.slotKey];
+        sl.panX = clamp(cropMode.opx + (x - cropMode.sx) * 0.25, -150, 150);
+        sl.panY = clamp(cropMode.opy + (y - cropMode.sy) * 0.25, -150, 150);
+        renderAll(); return;
+      }
+      if (dragState) {
+        e.preventDefault();
+        const item = getLayerById(dragState.id), { w, h } = getCanvasSize();
+        let nx = clamp(Math.round(dragState.ox + (x - dragState.sx)), 0, w);
+        let ny = clamp(Math.round(dragState.oy + (y - dragState.sy)), 0, h);
+        snapGuides = { x: null, y: null };
+        if (state.snapEnabled) {
+          const targetsX = [w / 2, ...layerBounds.filter(b => b.id !== item.id).map(b => b.cx)];
+          const targetsY = [h / 2, ...layerBounds.filter(b => b.id !== item.id).map(b => b.cy)];
+          for (const tx of targetsX) if (Math.abs(nx - tx) < 10) { nx = Math.round(tx); snapGuides.x = tx; break; }
+          for (const ty of targetsY) if (Math.abs(ny - ty) < 10) { ny = Math.round(ty); snapGuides.y = ty; break; }
+        }
+        if (nx !== item.x || ny !== item.y) item.manual = true;
+        item.x = nx; item.y = ny; syncInspectorUI(); renderAll();
+      }
+    }
+
+    function onCanvasUp() {
+      if (cropMode && cropMode.dragging) { cropMode.dragging = false; }
+      if (dragState) { dragState = null; snapGuides = { x: null, y: null }; mainCanvas.style.cursor = 'default'; pushHistory(); renderAll(); }
+    }
+
+    mainCanvas.addEventListener('mousedown', onCanvasDown); window.addEventListener('mousemove', onCanvasMove); window.addEventListener('mouseup', onCanvasUp);
+    mainCanvas.addEventListener('touchstart', onCanvasDown, { passive: false }); window.addEventListener('touchmove', onCanvasMove, { passive: false }); window.addEventListener('touchend', onCanvasUp);
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape' || (e.key === 'Enter' && cropMode)) { exitCropMode(); closeColorPicker(); return; }
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === 'z' && !e.shiftKey) { e.preventDefault(); undo(); return; }
+      if ((mod && e.key.toLowerCase() === 'y') || (mod && e.shiftKey && e.key.toLowerCase() === 'z')) { e.preventDefault(); redo(); return; }
+      if (e.key === 'Delete' && state.selectedLayerId) { deleteCustomText(state.selectedLayerId); return; }
+      const item = getLayerById(state.selectedLayerId); if (!item) return;
+      const step = e.shiftKey ? 10 : 1, { w, h } = getCanvasSize();
+      if (e.key === 'ArrowLeft') { e.preventDefault(); item.x = clamp(item.x - step, 0, w); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); item.x = clamp(item.x + step, 0, w); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); item.y = clamp(item.y - step, 0, h); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); item.y = clamp(item.y + step, 0, h); }
+      else return;
+      item.manual = true; syncInspectorUI(); renderAll();
+    });
+
+    // =========================================================================
+    // 9. AUTO-SPLIT, MEDIA, COLOR GRADING & FIGMA .FIG IMPORTER
+    // =========================================================================
+    function handleSplitUpload(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => { const im = new Image(); im.onload = () => { state.split.img = im; applyAutoSplit(true); }; im.src = ev.target.result; };
+      r.readAsDataURL(f); e.target.value = '';
+    }
+    function setSplitTarget(t) {
+      state.split.target = t;
+      document.getElementById('splitTargetBanners').className = t === 'banners' ? 'py-1 rounded-lg text-[10px] font-medium bg-white text-black' : 'py-1 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300';
+      document.getElementById('splitTargetAvatars').className = t === 'avatars' ? 'py-1 rounded-lg text-[10px] font-medium bg-white text-black' : 'py-1 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300';
+      if (state.split.img) applyAutoSplit(false);
+    }
+    function applyAutoSplit(notify = true) {
+      const im = state.split.img; if (!im) { showToast('Сначала загрузите общий арт для распила'); return; }
+      const iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
+      const gapFrac = state.split.gap / 100, shiftPx = (state.split.shift / 100) * iw;
+      const halfW = (iw * (1 - gapFrac)) / 2;
+      const sliceToCanvas = (sx) => {
+        const c = document.createElement('canvas'); c.width = Math.max(200, Math.round(halfW)); c.height = ih;
+        const g = c.getContext('2d');
+        g.drawImage(im, clamp(sx + shiftPx, 0, iw - halfW), 0, halfW, ih, 0, 0, c.width, c.height);
+        return c;
+      };
+      const leftImg = sliceToCanvas(0), rightImg = sliceToCanvas(iw - halfW);
+      if (state.split.target === 'banners') {
+        state.media.banner1.img = leftImg; state.media.banner2.img = rightImg;
+        state.media.banner1.zoom = state.split.zoom; state.media.banner2.zoom = state.split.zoom;
+      } else {
+        state.media.avatar1.img = leftImg; state.media.avatar2.img = rightImg;
+        state.media.avatar1.zoom = state.split.zoom; state.media.avatar2.zoom = state.split.zoom;
+      }
+      if (state.layoutMode !== 'matching') setLayoutMode('matching');
+      if (state.autoPaletteOnUpload) reExtractPalette(false); else renderAll();
+      if (notify) { pushHistory(); showToast('Арт разрезан на обе карточки'); }
+    }
+
+    function selectMediaSlot(slotKey) {
+      state.activeMediaSlot = slotKey;
+      document.querySelectorAll('.slot-btn').forEach(b => {
+        const act = b.dataset.slot === slotKey;
+        b.className = act ? 'slot-btn py-1.5 rounded-lg text-[10px] font-medium bg-white text-black transition' : 'slot-btn py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300 hover:bg-white/[0.12] transition';
+      });
+      syncGradeUI();
+    }
+    function loadMediaFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        const im = new Image();
+        im.onload = () => {
+          const sl = state.media[state.activeMediaSlot];
+          sl.img = im; sl.zoom = 1; sl.panX = 0; sl.panY = 0;
+          if (state.activeMediaSlot === 'bg') rebuildBackground();
+          if (state.autoPaletteOnUpload && state.activeMediaSlot !== 'bg') reExtractPalette(false);
+          else renderAll();
+          pushHistory(); showToast('Изображение загружено');
+        };
+        im.src = ev.target.result;
+      };
+      r.readAsDataURL(file);
+    }
+    function handleSlotFileInput(e) { if (e.target.files[0]) loadMediaFile(e.target.files[0]); e.target.value = ''; }
+    function handleSlotDrop(e) { e.preventDefault(); document.getElementById('slotDropZone').classList.remove('drop-active'); if (e.dataTransfer.files[0]) loadMediaFile(e.dataTransfer.files[0]); }
+    function handleDragOver(e, id) { e.preventDefault(); document.getElementById(id).classList.add('drop-active'); }
+    function handleDragLeave(e, id) { document.getElementById(id).classList.remove('drop-active'); }
+    window.addEventListener('paste', e => {
+      const items = e.clipboardData?.items; if (!items) return;
+      for (const it of items) if (it.type.startsWith('image/')) { loadMediaFile(it.getAsFile()); break; }
+    });
+
+    function resetSlotImage() {
+      const k = state.activeMediaSlot;
+      if (k === 'bg') state.media.bg.img = null;
+      else if (k.startsWith('banner')) state.media[k].img = createDemoBanner(k === 'banner1' ? 0 : 1);
+      else state.media[k].img = createDemoAvatar(k === 'avatar1' ? 0 : 1);
+      rebuildBackground(); renderAll(); pushHistory(); showToast('Слот сброшен');
+    }
+    function resetSlotCrop() { const sl = state.media[state.activeMediaSlot]; sl.zoom = 1; sl.panX = 0; sl.panY = 0; renderAll(); pushHistory(); }
+    function syncGradeUI() {
+      const gr = state.media[state.activeMediaSlot].grade;
+      document.getElementById('grBright').value = gr.brightness; document.getElementById('grBrightVal').textContent = gr.brightness + '%';
+      document.getElementById('grContrast').value = gr.contrast; document.getElementById('grContrastVal').textContent = gr.contrast + '%';
+      document.getElementById('grSat').value = gr.saturation; document.getElementById('grSatVal').textContent = gr.saturation + '%';
+      document.getElementById('grBlur').value = gr.blur; document.getElementById('grBlurVal').textContent = gr.blur + 'px';
+      document.getElementById('gradeMonoBtn').className = gr.monoManga ? 'py-1.5 rounded-lg text-[10px] font-medium bg-white text-black transition' : 'py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300 border border-white/[0.08] transition';
+      document.getElementById('gradeDuotoneBtn').className = gr.duotone ? 'py-1.5 rounded-lg text-[10px] font-medium bg-sky-400 text-black transition' : 'py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300 border border-white/[0.08] transition';
+    }
+    function updateSlotGrade(prop, val) {
+      state.media[state.activeMediaSlot].grade[prop] = val;
+      syncGradeUI(); if (state.activeMediaSlot === 'bg') rebuildBackground(); renderAll();
+    }
+    function toggleSlotGradeFlag(flag) {
+      const gr = state.media[state.activeMediaSlot].grade; gr[flag] = !gr[flag];
+      syncGradeUI(); if (state.activeMediaSlot === 'bg') rebuildBackground(); renderAll(); pushHistory();
+    }
+    function resetSlotGrade() {
+      state.media[state.activeMediaSlot].grade = { brightness: 100, contrast: 100, saturation: 100, blur: 0, monoManga: false, duotone: false };
+      syncGradeUI(); if (state.activeMediaSlot === 'bg') rebuildBackground(); renderAll(); pushHistory();
+    }
+
+    // Figma .fig Importer
+    function handleFigDrop(e) { e.preventDefault(); document.getElementById('figDropZone').classList.remove('drop-active'); if (e.dataTransfer.files[0]) handleFigFile(e.dataTransfer.files[0]); }
+    async function handleFigFile(file) {
+      if (!file) return; showToast('Распаковка .fig...');
+      try {
+        const zip = await JSZip.loadAsync(file); state.figAssets = [];
+        let pname = file.name.replace(/\.fig$/i, '');
+        if (zip.files['meta.json']) { try { const m = JSON.parse(await zip.files['meta.json'].async('string')); if (m.file_name) pname = m.file_name; } catch (_) {} }
+        const keys = Object.keys(zip.files).filter(k => !zip.files[k].dir && (k.startsWith('images/') || k === 'thumbnail.png'));
+        for (const k of keys) {
+          const url = URL.createObjectURL(await zip.files[k].async('blob'));
+          const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; }).catch(() => null);
+          if (img) state.figAssets.push({ name: k === 'thumbnail.png' ? 'Превью' : k.replace('images/', '').slice(0, 12), url, img, w: img.naturalWidth, h: img.naturalHeight, isThumb: k === 'thumbnail.png' });
+        }
+        document.getElementById('figMetaBox').classList.remove('hidden');
+        document.getElementById('figProjectName').textContent = pname;
+        document.getElementById('figAssetCount').textContent = `${state.figAssets.length} ассетов`;
+        const gal = document.getElementById('figGallery'); gal.innerHTML = '';
+        state.figAssets.forEach((a, i) => {
+          const d = document.createElement('div'); d.className = 'bg-[#18181B] border border-white/[0.08] rounded-xl p-2 space-y-1.5';
+          d.innerHTML = `<div class="flex items-center gap-2"><img src="${a.url}" class="w-12 h-10 object-cover rounded border border-white/10"/><div class="min-w-0 flex-1 text-[10px]"><div class="text-zinc-200 truncate">${a.name}</div><div class="text-zinc-500">${a.w}×${a.h}</div></div></div>
+            <div class="grid grid-cols-5 gap-1">
+              <button onclick="assignFig(${i},'bg')" class="py-1 rounded text-[9px] bg-white/[0.07] hover:bg-white/[0.15] text-zinc-200">Фон</button>
+              <button onclick="assignFig(${i},'banner1')" class="py-1 rounded text-[9px] bg-white/[0.07] hover:bg-white/[0.15] text-zinc-200">Бан.1</button>
+              <button onclick="assignFig(${i},'avatar1')" class="py-1 rounded text-[9px] bg-white/[0.07] hover:bg-white/[0.15] text-zinc-200">Ава 1</button>
+              <button onclick="assignFig(${i},'banner2')" class="py-1 rounded text-[9px] bg-white/[0.07] hover:bg-white/[0.15] text-zinc-200">Бан.2</button>
+              <button onclick="assignFig(${i},'avatar2')" class="py-1 rounded text-[9px] bg-white/[0.07] hover:bg-white/[0.15] text-zinc-200">Ава 2</button>
+            </div>`;
+          gal.appendChild(d);
+        });
+        showToast(`Извлечено ${state.figAssets.length} ассетов`);
+      } catch (_) { showToast('Ошибка чтения .fig'); }
+    }
+    function assignFig(i, slot) {
+      const a = state.figAssets[i]; if (!a) return;
+      state.media[slot].img = a.img; state.media[slot].zoom = 1; state.media[slot].panX = 0; state.media[slot].panY = 0;
+      if (slot === 'bg') rebuildBackground();
+      if (state.autoPaletteOnUpload && slot !== 'bg') reExtractPalette(false); else renderAll();
+      pushHistory(); showToast('Назначено');
+    }
+    function autoAssignFigAssets() {
+      const imgs = state.figAssets.filter(a => !a.isThumb); if (!imgs.length) return;
+      const byArea = [...imgs].sort((a, b) => b.w * b.h - a.w * a.h);
+      const bgC = byArea.find(a => a.w / a.h >= 1.4 && a.w >= 1000);
+      const rest = imgs.filter(a => a !== bgC);
+      if (bgC) state.media.bg.img = bgC.img;
+      const sq = rest.filter(a => Math.abs(a.w / a.h - 1) <= 0.35), wd = rest.filter(a => a.w / a.h > 1.35);
+      if (wd[0]) state.media.banner1.img = wd[0].img; if (wd[1]) state.media.banner2.img = wd[1].img;
+      if (sq[0]) state.media.avatar1.img = sq[0].img; if (sq[1]) state.media.avatar2.img = sq[1].img;
+      rebuildBackground(); reExtractPalette(false); pushHistory(); showToast('Ассеты распределены');
+    }
+
+    // =========================================================================
+    // 10. UI SYNC, INSPECTOR, SOCIALS, DECORATIONS & POST TEXT
+    // =========================================================================
+    function showToast(msg) {
+      const t = document.getElementById('toast'); t.textContent = msg; t.classList.remove('opacity-0', 'translate-y-2');
+      clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.add('opacity-0', 'translate-y-2'), 2300);
+    }
+    function copyText(text, msg) {
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      showToast(msg || `Скопировано: ${text}`);
+    }
+    function switchLeftTab(tab) {
+      ['Media', 'Style', 'Palette', 'Socials', 'Fig', 'Lib'].forEach(n => {
+        const low = n.toLowerCase();
+        document.getElementById('ltab' + n).classList.toggle('hidden', low !== tab);
+        document.getElementById('ltabBtn' + n).className = low === tab ? 'py-1.5 rounded-lg text-[10px] font-medium transition bg-white/[0.12] text-white' : 'py-1.5 rounded-lg text-[10px] font-medium transition text-zinc-400 hover:text-zinc-200';
+      });
+    }
+    function setLayoutMode(m) {
+      state.layoutMode = m;
+      document.getElementById('modeSingleBtn').className = m === 'single' ? 'px-2.5 py-1 rounded-lg text-[11px] font-medium transition bg-white text-black' : 'px-2.5 py-1 rounded-lg text-[11px] font-medium transition text-zinc-400 hover:text-white';
+      document.getElementById('modeMatchingBtn').className = m === 'matching' ? 'px-2.5 py-1 rounded-lg text-[11px] font-medium transition bg-white text-black' : 'px-2.5 py-1 rounded-lg text-[11px] font-medium transition text-zinc-400 hover:text-white';
+      repositionLayersForLayout(); syncAllUI(); renderAll(); pushHistory();
+    }
+    function setFormat(f) {
+      state.format = f;
+      document.querySelectorAll('.fmt-btn').forEach(b => b.className = b.dataset.fmt === f ? 'fmt-btn px-2 py-1 rounded-lg text-[10px] font-medium transition bg-white text-black' : 'fmt-btn px-2 py-1 rounded-lg text-[10px] font-medium transition text-zinc-400 hover:text-white');
+      resizeCanvasForFormat(); repositionLayersForLayout(); rebuildBackground(); syncAllUI(); renderAll(); pushHistory();
+    }
+    function setViewportZoom(z) {
+      state.viewportZoom = z;
+      document.querySelectorAll('.vz-btn').forEach(b => b.className = b.dataset.vz === z ? 'vz-btn px-2 py-0.5 rounded bg-white text-black font-medium text-[10px]' : 'vz-btn px-2 py-0.5 rounded bg-white/[0.07] text-zinc-300 text-[10px]');
+      applyViewportZoom();
+    }
+    function toggleSnap() {
+      state.snapEnabled = !state.snapEnabled;
+      document.getElementById('snapBtn').className = state.snapEnabled ? 'px-2.5 py-1.5 rounded-xl text-[11px] font-medium border transition bg-sky-500/20 border-sky-400/40 text-sky-200' : 'px-2.5 py-1.5 rounded-xl text-[11px] font-medium border transition bg-white/[0.05] border-white/[0.08] text-zinc-400';
+    }
+
+    // Status & Deco & Glass & Thread
+    function selectStatusProfile(i) {
+      state.statusProfileIdx = i;
+      document.getElementById('stProf1Btn').className = i === 0 ? 'px-2 py-0.5 rounded text-[10px] bg-white text-black font-medium' : 'px-2 py-0.5 rounded text-[10px] bg-white/[0.06] text-zinc-300';
+      document.getElementById('stProf2Btn').className = i === 1 ? 'px-2 py-0.5 rounded text-[10px] bg-white text-black font-medium' : 'px-2 py-0.5 rounded text-[10px] bg-white/[0.06] text-zinc-300';
+      syncStatusUI();
+    }
+    function syncStatusUI() {
+      const p = state.profiles[state.statusProfileIdx];
+      document.querySelectorAll('.st-btn').forEach(b => { const a = b.dataset.st === p.status; b.classList.toggle('border-white/60', a); b.classList.toggle('bg-white/[0.14]', a); });
+      document.getElementById('stSize').value = p.statusSize; document.getElementById('stSizeVal').textContent = p.statusSize + 'px';
+      document.getElementById('stStroke').value = p.statusStroke; document.getElementById('stStrokeVal').textContent = p.statusStroke + 'px';
+      document.getElementById('stCircleMask').checked = p.statusCircleMask;
+      document.getElementById('stColorSwatch').style.background = p.statusColor;
+    }
+    function setProfileStatus(s) { state.profiles[state.statusProfileIdx].status = s; syncStatusUI(); renderAll(); pushHistory(); }
+    function updateStatusProp(k, v) { state.profiles[state.statusProfileIdx][k] = v; syncStatusUI(); renderAll(); }
+    function openStatusColorPicker(btn) { const p = state.profiles[state.statusProfileIdx]; openColorPicker(btn, p.statusColor, c => { p.statusColor = c; p.status = 'customColor'; syncStatusUI(); renderAll(); }); }
+    function handleStatusImgUpload(e) {
+      const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+      r.onload = ev => { const im = new Image(); im.onload = () => { const p = state.profiles[state.statusProfileIdx]; p.statusImg = im; p.status = 'customImg'; syncStatusUI(); renderAll(); addAsset('status', f.name, ev.target.result); showToast('Иконка статуса загружена'); }; im.src = ev.target.result; };
+      r.readAsDataURL(f); e.target.value = '';
+    }
+
+    function applyGlassPreset(p) {
+      state.glass.preset = p;
+      const map = {
+        frosted:  { opacity: 0.84, blur: 42, radius: 30, borderAlpha: 0.2, neonBorder: false },
+        obsidian: { opacity: 0.94, blur: 12, radius: 24, borderAlpha: 0.1, neonBorder: false },
+        neon:     { opacity: 0.82, blur: 36, radius: 30, borderAlpha: 0.35, neonBorder: true },
+        crystal:  { opacity: 0.56, blur: 54, radius: 36, borderAlpha: 0.32, neonBorder: false }
+      };
+      Object.assign(state.glass, map[p]);
+      document.querySelectorAll('.gp-btn').forEach(b => b.className = b.dataset.gp === p ? 'gp-btn py-1.5 rounded-lg text-[10px] font-medium bg-white text-black transition' : 'gp-btn py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300 transition');
+      document.getElementById('glOp').value = Math.round(state.glass.opacity * 100); document.getElementById('glOpVal').textContent = Math.round(state.glass.opacity * 100) + '%';
+      document.getElementById('glBlur').value = state.glass.blur; document.getElementById('glBlurVal').textContent = state.glass.blur;
+      document.getElementById('glRad').value = state.glass.radius; document.getElementById('glRadVal').textContent = state.glass.radius;
+      rebuildBackground(); renderAll(); pushHistory();
+    }
+
+    function selectDecoProfile(i) {
+      state.decoProfileIdx = i;
+      document.getElementById('decP1Btn').className = i === 0 ? 'px-2 py-0.5 rounded text-[10px] bg-white text-black font-medium' : 'px-2 py-0.5 rounded text-[10px] bg-white/[0.06] text-zinc-300';
+      document.getElementById('decP2Btn').className = i === 1 ? 'px-2 py-0.5 rounded text-[10px] bg-white text-black font-medium' : 'px-2 py-0.5 rounded text-[10px] bg-white/[0.06] text-zinc-300';
+      const d = state.profiles[i].deco;
+      document.getElementById('decoTypeSel').value = d.type;
+      document.getElementById('decoScale').value = Math.round(d.scale * 100);
+      document.getElementById('decoScaleVal').textContent = Math.round(d.scale * 100) + '%';
+      document.getElementById('decoColorSwatch').style.background = d.color;
+    }
+    function updateDecoProp(k, v) { state.profiles[state.decoProfileIdx].deco[k] = v; selectDecoProfile(state.decoProfileIdx); renderAll(); }
+    function openDecoColorPicker(btn) { const d = state.profiles[state.decoProfileIdx].deco; openColorPicker(btn, d.color, c => { d.color = c; selectDecoProfile(state.decoProfileIdx); renderAll(); }); }
+    function handleDecoPngUpload(e) {
+      const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+      r.onload = ev => { const im = new Image(); im.onload = () => { const d = state.profiles[state.decoProfileIdx].deco; d.customImg = im; d.type = 'custom'; selectDecoProfile(state.decoProfileIdx); renderAll(); addAsset('frame', f.name, ev.target.result); showToast('PNG-рамка загружена'); }; im.src = ev.target.result; };
+      r.readAsDataURL(f); e.target.value = '';
+    }
+
+    function setThreadStyle(s) {
+      state.thread.style = s;
+      document.querySelectorAll('.ts-btn').forEach(b => b.className = b.dataset.ts === s ? 'ts-btn py-1 rounded-lg text-[10px] bg-white text-black font-medium' : 'ts-btn py-1 rounded-lg text-[10px] bg-white/[0.06] text-zinc-300');
+      renderAll(); pushHistory();
+    }
+    function openThreadColorPicker(btn) { openColorPicker(btn, state.thread.color, c => { state.thread.color = c; state.thread.autoColor = false; document.getElementById('threadAutoColor').checked = false; document.getElementById('threadColorSwatch').style.background = c; renderAll(); }); }
+
+    // Palette & Post Text
+    function setPaletteMode(m) {
+      state.paletteMode = m;
+      ['nitro', 'art', 'mono'].forEach(k => document.getElementById('pm' + k[0].toUpperCase() + k.slice(1)).className = k === m ? 'py-1.5 rounded-lg text-[10px] font-medium bg-white text-black' : 'py-1.5 rounded-lg text-[10px] font-medium bg-white/[0.06] text-zinc-300');
+      reExtractPalette(false); pushHistory();
+    }
+    function setSwatchShape(s) {
+      state.swatchShape = s;
+      document.getElementById('shSquare').className = s === 'square' ? 'px-2 py-0.5 rounded text-[10px] bg-white text-black font-medium' : 'px-2 py-0.5 rounded text-[10px] bg-white/[0.06] text-zinc-300';
+      document.getElementById('shCircle').className = s === 'circle' ? 'px-2 py-0.5 rounded text-[10px] bg-white text-black font-medium' : 'px-2 py-0.5 rounded text-[10px] bg-white/[0.06] text-zinc-300';
+      renderAll();
+    }
+    function renderSwatchesUI() {
+      const box = document.getElementById('swatchesEditor'); box.innerHTML = '';
+      state.swatches.forEach((sw, i) => {
+        const d = document.createElement('div'); d.className = 'flex items-center gap-2 bg-[#111114] border border-white/[0.07] rounded-xl px-2.5 py-1.5';
+        d.innerHTML = `<button onclick="openSwatchPicker(this,${i})" class="w-6 h-6 rounded border border-white/25 shrink-0" style="background:${sw.hex}"></button>
+          <button onclick="copyText('${sw.hex}')" class="flex-1 text-left font-mono text-xs text-zinc-200 hover:text-white">${sw.hex}</button>
+          <button onclick="state.swatches[${i}].locked=!state.swatches[${i}].locked; renderSwatchesUI();" class="text-[11px]">${sw.locked ? '🔒' : '🔓'}</button>`;
+        box.appendChild(d);
+      });
+      document.getElementById('nitroPrimarySwatch').style.background = state.nitroColors.primary;
+      document.getElementById('nitroAccentSwatch').style.background = state.nitroColors.accent;
+    }
+    function openSwatchPicker(btn, i) {
+      openColorPicker(btn, state.swatches[i].hex, (_, hex) => {
+        state.swatches[i].hex = hex; const t = state.texts.find(x => x.id === `hex${i}`); if (t) t.text = hex;
+        renderSwatchesUI(); updatePostText(); rebuildBackground(); renderAll();
+      });
+    }
+    function openNitroPicker(btn, k) { openColorPicker(btn, state.nitroColors[k], (_, hex) => { state.nitroColors[k] = hex; renderSwatchesUI(); updatePostText(); rebuildBackground(); renderAll(); }); }
+
+    function buildPostText() {
+      const n1 = state.texts.find(t => t.id === 'p1Nick')?.text || 'Profile 1';
+      const n2 = state.texts.find(t => t.id === 'p2Nick')?.text || 'Profile 2';
+      const title = state.layoutMode === 'matching' ? `✨ SORIKA — Matching Profiles (${n1} × ${n2})` : `✨ SORIKA — Discord Profile (${n1})`;
+      return `${title}\n\n🎨 Nitro Theme:\n• Primary: \`${state.nitroColors.primary}\`\n• Accent: \`${state.nitroColors.accent}\`\n\n🖌 Palette:\n${state.swatches.map(s => `\`${s.hex}\``).join('  ')}\n\n🔗 discord.gg/sorika`;
+    }
+    function updatePostText() { document.getElementById('postTextPreview').value = buildPostText(); }
+    function copyPostText() { copyText(buildPostText(), 'Текст поста скопирован'); }
+
+    // Socials Panel
+    let pendingSocId = null;
+    function setAllSocialIconsSize(sz) { document.getElementById('socGlobalSizeVal').textContent = sz + 'px'; state.socialIcons.forEach(ic => ic.size = sz); renderSocialsPanel(); syncInspectorUI(); renderAll(); }
+    function addSocialRow() {
+      const id = 'soc_' + Date.now();
+      state.socialIcons.push({ id, kind: 'icon', socialKey: 'custom', label: 'Ссылка', text: '@sorika', enabled: true, visible: true, size: 34, rotation: 0, opacity: 1, ...makeFill('#D8DCE3'), glowEnabled: false, glow: 0, glowColor: '#FFFFFF', customImg: null, x: 1384, y: 980 });
+      repositionLayersForLayout(); renderSocialsPanel(); syncInspectorUI(); renderAll(); pushHistory();
+    }
+    function renderSocialsPanel() {
+      const box = document.getElementById('socialsListContainer'); box.innerHTML = '';
+      state.socialIcons.forEach((ic, idx) => {
+        const d = document.createElement('div'); d.className = 'bg-[#18181B] border border-white/[0.08] rounded-2xl p-2.5 space-y-2';
+        d.innerHTML = `<div class="flex items-center justify-between gap-1">
+            <label class="flex items-center gap-1.5 text-xs font-medium text-zinc-200 cursor-pointer"><input type="checkbox" ${ic.enabled ? 'checked' : ''} onchange="state.socialIcons[${idx}].enabled=this.checked; repositionLayersForLayout(); renderAll();" class="accent-white rounded"/>${ic.label}</label>
+            <div class="flex gap-1">
+              <button onclick="pendingSocId='${ic.id}'; document.getElementById('customSocialIconInput').click();" class="px-1.5 py-0.5 rounded bg-white/[0.08] text-[9px] text-zinc-200">SVG/PNG</button>
+              <button onclick="selectLayer('${ic.id}')" class="px-1.5 py-0.5 rounded bg-sky-500/20 text-[9px] text-sky-300">Изм.</button>
+            </div>
+          </div>
+          <input type="text" value="${ic.text.replace(/"/g, '&quot;')}" oninput="state.socialIcons[${idx}].text=this.value; renderAll();" class="w-full bg-[#111114] border border-white/[0.08] rounded-lg px-2 py-1 text-xs text-white"/>
+          <div class="flex items-center gap-2"><span class="text-[10px] text-zinc-500">Размер</span><input type="range" min="16" max="120" value="${ic.size}" oninput="state.socialIcons[${idx}].size=parseInt(this.value); renderAll();" class="flex-1"/><span class="text-[10px] text-zinc-300 w-7 text-right">${ic.size}</span></div>`;
+        box.appendChild(d);
+      });
+    }
+    function handleCustomSocialIconUpload(e) {
+      const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+      r.onload = ev => { const im = new Image(); im.onload = () => { const ic = state.socialIcons.find(x => x.id === pendingSocId); if (ic) { ic.customImg = im; renderAll(); showToast('Своя иконка загружена'); } }; im.src = ev.target.result; };
+      r.readAsDataURL(f); e.target.value = '';
+    }
+
+    // Inspector & Layers List
+    function populateFontSelect() { document.getElementById('tiFont').innerHTML = availableFonts.map(f => `<option value="${f}" style="font-family:'${f}'">${f}</option>`).join(''); }
+    async function handleCustomFontUpload(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const name = f.name.replace(/\.(ttf|otf|woff2?)$/i, '').replace(/[^\p{L}\p{N} _-]/gu, '') || 'Custom';
+      try { const face = new FontFace(name, await f.arrayBuffer()); await face.load(); document.fonts.add(face); if (!availableFonts.includes(name)) { availableFonts.unshift(name); populateFontSelect(); } updateSelectedLayer('fontFamily', name); addAsset('font', name, await f.arrayBuffer()); showToast(`Шрифт «${name}» загружен`); }
+      catch (_) { showToast('Ошибка шрифта'); }
+      e.target.value = '';
+    }
+    function renderLayersList() {
+      const box = document.getElementById('layersList'); box.innerHTML = '';
+      const all = [...state.texts.filter(t => !t.modeOnly || t.modeOnly === state.layoutMode), ...(getLayoutGeometry().soc ? state.socialIcons.filter(s => s.enabled) : [])];
+      all.forEach(l => {
+        const act = l.id === state.selectedLayerId;
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between gap-1 px-2 py-1 rounded-lg text-[11px] cursor-pointer transition ${act ? 'bg-sky-500/20 text-white border border-sky-400/30' : 'text-zinc-400 hover:bg-white/[0.05]'}`;
+        row.innerHTML = `<span class="truncate flex-1" onclick="selectLayer('${l.id}')">${l.kind === 'icon' ? '★ ' : 'T '}${l.label}</span>
+          <button onclick="event.stopPropagation(); toggleLayerVis('${l.id}')" class="text-[10px] px-1 opacity-70 hover:opacity-100">${l.visible ? '👁' : '🚫'}</button>
+          ${l.isCustom ? `<button onclick="event.stopPropagation(); deleteCustomText('${l.id}')" class="text-[10px] text-rose-400 px-1">✕</button>` : ''}`;
+        box.appendChild(row);
+      });
+    }
+    function toggleLayerVis(id) { const l = getLayerById(id); if (l) { l.visible = !l.visible; renderLayersList(); renderAll(); pushHistory(); } }
+    function selectLayer(id) { state.selectedLayerId = id; syncInspectorUI(); renderAll(); }
+    function addCustomText() {
+      const { w, h } = getCanvasSize(), id = 'custom_' + Date.now();
+      state.texts.push({ id, kind: 'text', label: 'Свой текст', text: 'Новый текст', visible: true, isCustom: true, fontFamily: 'Inter', fontSize: 46, fontWeight: 600, ...makeFill('#FFFFFF'), opacity: 1, letterSpacing: 2, rotation: 0, align: 'center', glowEnabled: false, glow: 0, glowColor: '#FFFFFF', x: Math.round(w / 2), y: Math.round(h / 2) });
+      selectLayer(id); pushHistory(); showToast('Добавлен текст');
+    }
+    function deleteCustomText(id) {
+      const idx = state.texts.findIndex(x => x.id === id && x.isCustom); if (idx === -1) return;
+      state.texts.splice(idx, 1); state.selectedLayerId = 'brand'; syncInspectorUI(); renderAll(); pushHistory(); showToast('Текст удалён');
+    }
+
+    function syncInspectorUI() {
+      renderLayersList();
+      const item = getLayerById(state.selectedLayerId); if (!item) return;
+      const isIcon = item.kind === 'icon';
+      document.getElementById('inspectorTextOnly').classList.toggle('hidden', isIcon);
+      document.getElementById('inspectorIconOnly').classList.toggle('hidden', !isIcon);
+      if (!isIcon) {
+        document.getElementById('tiContent').value = item.text;
+        document.getElementById('tiFont').value = item.fontFamily;
+        document.getElementById('tiWeight').value = item.fontWeight;
+        document.getElementById('tiSize').value = item.fontSize; document.getElementById('tiSizeNum').value = item.fontSize;
+        document.getElementById('tiTrack').value = item.letterSpacing || 0; document.getElementById('tiTrackVal').textContent = (item.letterSpacing || 0) + 'px';
+      } else {
+        document.getElementById('iiSize').value = item.size; document.getElementById('iiSizeVal').textContent = item.size + 'px';
+      }
+      document.getElementById('tiXNum').value = Math.round(item.x); document.getElementById('tiYNum').value = Math.round(item.y);
+      document.getElementById('tiRot').value = item.rotation || 0; document.getElementById('tiRotVal').textContent = (item.rotation || 0) + '°';
+      document.getElementById('tiOp').value = Math.round(item.opacity * 100); document.getElementById('tiOpVal').textContent = Math.round(item.opacity * 100) + '%';
+
+      const isGrad = item.fillType === 'gradient';
+      document.getElementById('fillSolidBtn').className = !isGrad ? 'px-2 py-0.5 rounded text-[10px] font-medium bg-white text-black' : 'px-2 py-0.5 rounded text-[10px] font-medium text-zinc-400';
+      document.getElementById('fillGradBtn').className = isGrad ? 'px-2 py-0.5 rounded text-[10px] font-medium bg-white text-black' : 'px-2 py-0.5 rounded text-[10px] font-medium text-zinc-400';
+      document.getElementById('solidFillBox').classList.toggle('hidden', isGrad);
+      document.getElementById('gradientFillBox').classList.toggle('hidden', !isGrad);
+      document.getElementById('tiColorHex').textContent = item.color.toUpperCase();
+      document.getElementById('tiColorSwatch').style.background = item.color;
+      if (isGrad) renderGradUI(item);
+
+      document.getElementById('tiGlowEnabled').checked = !!item.glowEnabled;
+      document.getElementById('tiGlow').value = item.glow || 0;
+      document.getElementById('tiGlowColorSwatch').style.background = item.glowColor || '#FFFFFF';
+    }
+
+    function renderGradUI(item) {
+      const sorted = [...item.gradStops].sort((a, b) => a.pos - b.pos);
+      document.getElementById('gradPreviewBar').style.background = `linear-gradient(${item.gradAngle}deg, ${sorted.map(s => `${s.color} ${s.pos}%`).join(',')})`;
+      document.getElementById('gradAngle').value = item.gradAngle; document.getElementById('gradAngleVal').textContent = item.gradAngle + '°';
+      const list = document.getElementById('gradStopsList'); list.innerHTML = '';
+      item.gradStops.forEach((s, i) => {
+        const r = document.createElement('div'); r.className = 'flex items-center gap-2 bg-[#111114] border border-white/[0.07] rounded-lg px-2 py-1';
+        r.innerHTML = `<button onclick="openGradStopPicker(this,${i})" class="w-5 h-5 rounded border border-white/25 shrink-0" style="background:${s.color}"></button>
+          <input type="range" min="0" max="100" value="${s.pos}" oninput="updateGradStopPos(${i},parseInt(this.value))" class="flex-1"/>
+          <span class="text-[10px] font-mono text-zinc-400 w-7 text-right">${s.pos}%</span>`;
+        list.appendChild(r);
+      });
+      document.getElementById('toggleThirdStopBtn').textContent = item.gradStops.length >= 3 ? '− Удалить 3-ю точку' : '+ 3-я точка';
+    }
+    function setLayerFillType(t) { const l = getLayerById(state.selectedLayerId); if (l) { l.fillType = t; syncInspectorUI(); renderAll(); pushHistory(); } }
+    function openLayerSolidColorPicker(b) { const l = getLayerById(state.selectedLayerId); if (l) openColorPicker(b, l.color, c => { l.color = c; syncInspectorUI(); renderAll(); }); }
+    function openLayerGlowColorPicker(b) { const l = getLayerById(state.selectedLayerId); if (l) openColorPicker(b, l.glowColor, c => { l.glowColor = c; l.glowEnabled = true; syncInspectorUI(); renderAll(); }); }
+    function openGradStopPicker(b, i) { const l = getLayerById(state.selectedLayerId); if (l) openColorPicker(b, l.gradStops[i].color, c => { l.gradStops[i].color = c; renderGradUI(l); renderAll(); }); }
+    function updateGradAngle(a) { const l = getLayerById(state.selectedLayerId); if (l) { l.gradAngle = a; renderGradUI(l); renderAll(); } }
+    function updateGradStopPos(i, p) { const l = getLayerById(state.selectedLayerId); if (l) { l.gradStops[i].pos = p; renderGradUI(l); renderAll(); } }
+    function toggleThirdGradStop() { const l = getLayerById(state.selectedLayerId); if (!l) return; if (l.gradStops.length >= 3) l.gradStops.splice(1, 1); else l.gradStops.splice(1, 0, { pos: 50, color: '#38BDF8' }); renderGradUI(l); renderAll(); pushHistory(); }
+    function applyGradPreset(name) {
+      const l = getLayerById(state.selectedLayerId); if (!l) return;
+      const map = {
+        silver: [{ pos: 0, color: '#FFFFFF' }, { pos: 50, color: '#B5B8BE' }, { pos: 100, color: '#52525B' }],
+        neon: [{ pos: 0, color: '#38BDF8' }, { pos: 50, color: '#A855F7' }, { pos: 100, color: '#EC4899' }],
+        sunset: [{ pos: 0, color: '#FDE047' }, { pos: 50, color: '#F97316' }, { pos: 100, color: '#E11D48' }],
+        emerald: [{ pos: 0, color: '#A7F3D0' }, { pos: 50, color: '#10B981' }, { pos: 100, color: '#064E3B' }],
+        amethyst: [{ pos: 0, color: '#E9D5FF' }, { pos: 50, color: '#9333EA' }, { pos: 100, color: '#3B0764' }],
+        blood: [{ pos: 0, color: '#FDA4AF' }, { pos: 50, color: '#DC2626' }, { pos: 100, color: '#450A0A' }]
+      };
+      l.fillType = 'gradient'; l.gradStops = map[name].map(s => ({ ...s })); syncInspectorUI(); renderAll(); pushHistory();
+    }
+    function updateSelectedLayer(k, v) { const l = getLayerById(state.selectedLayerId); if (!l) return; l[k] = v; if (k === 'glow' && v > 0) l.glowEnabled = true; if (k === 'text') updatePostText(); syncInspectorUI(); renderAll(); }
+    function updateSelectedPos(ax, v) { const l = getLayerById(state.selectedLayerId); if (!l) return; if (ax === 'x') l.manual = true; l[ax] = v; renderAll(); }
+    function resetSelectedPosition() { repositionLayersForLayout(); syncInspectorUI(); renderAll(); pushHistory(); showToast('Позиции сброшены'); }
+
+    function syncAllUI() { syncGradeUI(); syncStatusUI(); selectDecoProfile(state.decoProfileIdx); renderSwatchesUI(); renderSocialsPanel(); syncInspectorUI(); updatePostText(); document.getElementById('threadColorSwatch').style.background = state.thread.color; }
+
+    // =========================================================================
+    // 11. ANIMATION LOOP, VIDEO RECORDING, SMART ZIP & PRESETS
+    // =========================================================================
+    let animRaf = null, lastTs = 0;
+    function toggleAnimation() {
+      state.animating = !state.animating;
+      const btn = document.getElementById('animPlayBtn');
+      btn.textContent = state.animating ? '⏸ Пауза' : '▶ Аним.';
+      btn.className = state.animating ? 'px-2.5 py-1.5 rounded-xl text-[11px] font-medium border transition bg-violet-500/25 border-violet-400/40 text-violet-200' : 'px-2.5 py-1.5 rounded-xl text-[11px] font-medium border transition bg-white/[0.06] border-white/[0.08] text-zinc-300 hover:text-white';
+      if (state.animating) { lastTs = performance.now(); animRaf = requestAnimationFrame(animLoop); }
+      else if (animRaf) cancelAnimationFrame(animRaf);
+    }
+    function animLoop(ts) {
+      if (!state.animating) return;
+      const dt = (ts - lastTs) / 1000; lastTs = ts;
+      state.animTime += dt;
+      rebuildBackground(state.animTime); renderAll(false, state.animTime);
+      animRaf = requestAnimationFrame(animLoop);
+    }
+
+    function openVideoModal() { document.getElementById('videoModal').classList.remove('hidden'); }
+    function closeVideoModal() { document.getElementById('videoModal').classList.add('hidden'); }
+    function startVideoRecording() {
+      saveProject();
+      const dur = parseInt(document.getElementById('vidDuration').value) || 5;
+      const fps = parseInt(document.getElementById('vidFps').value) || 30;
+      const progWrap = document.getElementById('vidProgressWrap'), progBar = document.getElementById('vidProgressBar'), progPct = document.getElementById('vidProgressPct'), btn = document.getElementById('startRecBtn');
+      progWrap.classList.remove('hidden'); btn.disabled = true;
+
+      const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
+      const stream = mainCanvas.captureStream(fps);
+      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 8000000 });
+      const chunks = [];
+      rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      rec.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `sorika-loop-${state.format.replace(':', 'x')}.webm`; a.click();
+        progWrap.classList.add('hidden'); btn.disabled = false; closeVideoModal();
+        renderAll(false); showToast('Видео-луп .webm сохранён!');
+      };
+      rec.start();
+      const startT = performance.now(), wasAnim = state.animating; state.animating = true;
+      function recStep(now) {
+        const elapsed = (now - startT) / 1000, pct = Math.min(100, Math.round((elapsed / dur) * 100));
+        progBar.style.width = pct + '%'; progPct.textContent = pct + '%';
+        rebuildBackground(elapsed); renderAll(true, elapsed);
+        if (elapsed < dur) requestAnimationFrame(recStep);
+        else { state.animating = wasAnim; rec.stop(); }
+      }
+      requestAnimationFrame(recStep);
+    }
+
+    function renderSlotToBlob(slotKey, w, h) {
+      return new Promise(res => {
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        drawSlotImage(c.getContext('2d'), state.media[slotKey], 0, 0, w, h);
+        c.toBlob(res, 'image/png', 1.0);
+      });
+    }
+    async function exportZipPack() {
+      saveProject();
+      showToast('Сборка ZIP-пака...');
+      renderAll(true);
+      const zip = new JSZip();
+      const previewBlob = await new Promise(res => mainCanvas.toBlob(res, 'image/png', 1.0));
+      renderAll(false);
+      zip.file('sorika-preview.png', previewBlob);
+      zip.file('avatar_1.png', await renderSlotToBlob('avatar1', 512, 512));
+      zip.file('banner_1.png', await renderSlotToBlob('banner1', 960, 384));
+      if (state.layoutMode === 'matching') {
+        zip.file('avatar_2.png', await renderSlotToBlob('avatar2', 512, 512));
+        zip.file('banner_2.png', await renderSlotToBlob('banner2', 960, 384));
+      }
+      const postTxt = buildPostText();
+      zip.file('post-info.txt', postTxt);
+      const out = await zip.generateAsync({ type: 'blob' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(out); a.download = 'sorika-pack.zip'; a.click();
+      copyText(postTxt, 'ZIP-пак скачан, текст поста скопирован!');
+    }
+
+    function downloadPNG() {
+      saveProject();
+      renderAll(true);
+      const a = document.createElement('a'); a.download = `SORIKA_${state.layoutMode}_${state.format.replace(':', 'x')}.png`;
+      a.href = mainCanvas.toDataURL('image/png', 1.0); a.click();
+      renderAll(false); showToast('PNG сохранён');
+    }
+    async function copyCanvasImage() {
+      saveProject();
+      renderAll(true);
+      try {
+        mainCanvas.toBlob(async b => {
+          renderAll(false);
+          if (b && navigator.clipboard && window.ClipboardItem) { await navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]); showToast('PNG скопирован в буфер'); }
+          else downloadPNG();
+        }, 'image/png');
+      } catch (_) { renderAll(false); downloadPNG(); }
+    }
+    function savePresetJSON() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([captureSnapshot()], { type: 'application/json' }));
+      a.download = 'sorika-v3-preset.json'; a.click(); showToast('Пресет сохранён');
+    }
+    function loadPresetJSON(e) {
+      const f = e.target.files[0]; if (!f) return; const r = new FileReader();
+      r.onload = ev => { try { applySnapshot(ev.target.result); pushHistory(); showToast('Пресет загружен'); } catch (_) { showToast('Ошибка .json'); } };
+      r.readAsText(f); e.target.value = '';
+    }
+
+    // =========================================================================
+    // 12. INIT
+    // =========================================================================
+    window.onload = async function () {
+      populateFontSelect();
+      state.media.banner1.img = createDemoBanner(0);
+      state.media.avatar1.img = createDemoAvatar(0);
+      state.media.banner2.img = createDemoBanner(1);
+      state.media.avatar2.img = createDemoAvatar(1);
+      initDefaultLayers();
+      generateParticles();
+      resizeCanvasForFormat();
+      rebuildBackground();
+      reExtractPalette(false);
+      syncAllUI();
+      pushHistory();
+      await initLibrary();
+    };
+  </script>
+
+  <script>
+    // IndexedDB: библиотека, история макетов, автосохранение
+    let dbPromise = null, libReady = false, saveTimer = null, lastSig = '', imgSeq = 0;
+    const imgIds = new WeakMap(), imgData = new WeakMap();
+
+    function openDB() {
+      return dbPromise ||= new Promise((res, rej) => {
+        const r = indexedDB.open('sorika_studio', 1);
+        r.onupgradeneeded = () => {
+          r.result.createObjectStore('assets', { keyPath: 'id' });
+          r.result.createObjectStore('projects', { keyPath: 'id' });
+          r.result.createObjectStore('kv');
+        };
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+    }
+    async function idb(store, mode, fn) {
+      const db = await openDB();
+      return new Promise((res, rej) => {
+        const tx = db.transaction(store, mode), rq = fn(tx.objectStore(store));
+        tx.oncomplete = () => res(rq.result);
+        tx.onerror = tx.onabort = () => rej(tx.error);
+      });
+    }
+    const dbAll = s => idb(s, 'readonly', o => o.getAll());
+    const dbPut = (s, v, k) => idb(s, 'readwrite', o => o.put(v, k));
+    const dbDel = (s, k) => idb(s, 'readwrite', o => o.delete(k));
+
+    function toData(im) {
+      if (!im) return null;
+      if (imgData.has(im)) return imgData.get(im);
+      let d = im.src;
+      if (!d || !d.startsWith('data:')) {
+        const c = document.createElement('canvas');
+        c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
+        c.getContext('2d').drawImage(im, 0, 0); d = c.toDataURL('image/png');
+      }
+      imgData.set(im, d); return d;
+    }
+    const fromData = d => new Promise(res => {
+      if (!d) return res(null);
+      const im = new Image();
+      im.onload = () => { imgData.set(im, d); res(im); };
+      im.onerror = () => res(null);
+      im.src = d;
+    });
+
+    function signature() {
+      const imgs = [...Object.values(state.media).map(m => m.img), state.split.img,
+        ...state.profiles.flatMap(p => [p.statusImg, p.deco.customImg]), ...state.socialIcons.map(i => i.customImg)];
+      return captureSnapshot() + state.snapEnabled + state.autoPaletteOnUpload + imgs.map(im => {
+        if (!im) return 0;
+        if (!imgIds.has(im)) imgIds.set(im, ++imgSeq);
+        return imgIds.get(im);
+      }).join();
+    }
+    function packProject() {
+      return {
+        snap: captureSnapshot(), snapEnabled: state.snapEnabled, autoPal: state.autoPaletteOnUpload,
+        media: Object.fromEntries(Object.entries(state.media).map(([k, m]) => [k, toData(m.img)])),
+        split: toData(state.split.img),
+        profiles: state.profiles.map(p => ({ status: toData(p.statusImg), deco: toData(p.deco.customImg) })),
+        icons: Object.fromEntries(state.socialIcons.filter(i => i.customImg).map(i => [i.id, toData(i.customImg)]))
+      };
+    }
+    async function applyProject(p) {
+      for (const [k, d] of Object.entries(p.media)) if (state.media[k]) state.media[k].img = await fromData(d);
+      state.split.img = await fromData(p.split);
+      for (let i = 0; i < p.profiles.length; i++) {
+        state.profiles[i].statusImg = await fromData(p.profiles[i].status);
+        state.profiles[i].deco.customImg = await fromData(p.profiles[i].deco);
+      }
+      const icons = {};
+      for (const [id, d] of Object.entries(p.icons)) icons[id] = await fromData(d);
+      if (state.snapEnabled !== p.snapEnabled) toggleSnap();
+      state.autoPaletteOnUpload = document.getElementById('autoPalUpload').checked = p.autoPal;
+      applySnapshot(p.snap);
+      for (const k of ['p1', 'p2']) {
+        const n = getLayerById(k + 'Nick'), g = getLayerById(k + 'Tag'), b = getLayerById(k + 'Bio');
+        if (n && g && b && g.y - n.y === 50 && g.x === n.x && b.x === n.x && [96, 106].includes(b.y - n.y)) { g.y = n.y + 58; b.y = n.y + 108; }
+      }
+      state.socialIcons.forEach(i => i.customImg = icons[i.id] || null);
+      syncSliders(); renderSocialsPanel(); renderAll();
+    }
+    function syncSliders() {
+      document.querySelectorAll('[oninput],[onchange]').forEach(el => {
+        const type = el.hasAttribute('oninput') ? 'input' : 'change';
+        const m = (el.getAttribute('on' + type) || '').match(/^state\.(glass|bg|particles|thread)\.(\w+)=([^;]+);/);
+        if (!m) return;
+        const v = state[m[1]][m[2]];
+        if (el.type === 'checkbox') el.checked = v;
+        else el.value = m[3].endsWith('/100') ? Math.round(v * 100) : m[3].endsWith('/10') ? Math.round(v * 10) : v;
+        el.dispatchEvent(new Event(type));
+      });
+    }
+    function syncTopButtons() {
+      const mark = (el, on) => {
+        el.classList.toggle('bg-white', on); el.classList.toggle('text-black', on);
+        el.classList.toggle('text-zinc-400', !on);
+      };
+      mark(document.getElementById('modeSingleBtn'), state.layoutMode === 'single');
+      mark(document.getElementById('modeMatchingBtn'), state.layoutMode === 'matching');
+      document.querySelectorAll('.fmt-btn').forEach(b => mark(b, b.dataset.fmt === state.format));
+    }
+
+    function scheduleSave() {
+      if (!libReady) return;
+      clearTimeout(saveTimer); saveTimer = setTimeout(autoSave, 800);
+    }
+    async function autoSave() {
+      if (!libReady || dragState) return;
+      try {
+        const sig = signature();
+        if (sig === lastSig) return;
+        await dbPut('kv', packProject(), 'session'); lastSig = sig;
+      } catch (_) { showToast('Не удалось сохранить: проверьте место в браузере'); }
+    }
+    ['input', 'change', 'click', 'pointerup', 'keyup', 'drop', 'paste', 'wheel'].forEach(ev => document.addEventListener(ev, scheduleSave, true));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) autoSave(); });
+
+    async function saveProject(manual) {
+      try {
+        renderAll(true);
+        const { w, h } = getCanvasSize(), t = document.createElement('canvas'), k = 240 / Math.max(w, h);
+        t.width = Math.round(w * k); t.height = Math.round(h * k);
+        t.getContext('2d').drawImage(mainCanvas, 0, 0, t.width, t.height);
+        renderAll();
+        const data = packProject(), thumb = t.toDataURL('image/jpeg', 0.8);
+        const label = `${state.format} ${state.layoutMode === 'single' ? 'одиночный' : 'парный'}`;
+        if (manual) navigator.storage?.persist?.();
+        const list = (await dbAll('projects')).sort((a, b) => b.id - a.id), json = JSON.stringify(data);
+        const dup = list.find(x => JSON.stringify(x.data) === json);
+        if (dup) await dbDel('projects', dup.id);
+        await dbPut('projects', { id: Date.now(), data, thumb, label });
+        for (const old of list.filter(x => x !== dup).slice(19)) await dbDel('projects', old.id);
+        await renderLibrary();
+        if (manual) showToast('Макет сохранён в историю');
+        return true;
+      } catch (_) { showToast('Не удалось сохранить макет в историю'); return false; }
+    }
+    async function openProject(p) {
+      if (!await saveProject()) return;
+      libReady = false;
+      try { await applyProject(p.data); pushHistory(); showToast('Макет открыт'); }
+      catch (_) { showToast('Не удалось открыть макет'); }
+      finally { libReady = true; scheduleSave(); }
+    }
+    async function resetSession() {
+      if (!await saveProject()) return;
+      libReady = false; clearTimeout(saveTimer);
+      await dbDel('kv', 'session'); location.reload();
+    }
+
+    async function addAsset(type, name, data) {
+      try { await dbPut('assets', { id: `${type}:${name}`, type, name, data }); await renderLibrary(); }
+      catch (_) { showToast('Не удалось добавить в библиотеку'); }
+    }
+    async function useFont(a) {
+      const face = new FontFace(a.name, a.data.slice(0));
+      await face.load(); document.fonts.add(face);
+      if (!availableFonts.includes(a.name)) availableFonts.unshift(a.name);
+    }
+    async function applyAsset(a) {
+      if (a.type === 'font') {
+        if (!getLayerById(state.selectedLayerId)) return showToast('Сначала выберите текст на холсте');
+        updateSelectedLayer('fontFamily', a.name); syncInspectorUI();
+      } else if (a.type === 'frame') {
+        const d = state.profiles[state.decoProfileIdx].deco;
+        d.customImg = await fromData(a.data); d.type = 'custom'; selectDecoProfile(state.decoProfileIdx);
+      } else {
+        const p = state.profiles[state.statusProfileIdx];
+        p.statusImg = await fromData(a.data); p.status = 'customImg'; syncStatusUI();
+      }
+      renderAll(); pushHistory(); showToast('Применено');
+    }
+
+    function libTile(content, title, onOpen, store, id) {
+      const wrap = document.createElement('div'), open = document.createElement('button'), del = document.createElement('button');
+      wrap.className = 'relative';
+      open.className = 'w-full p-1 rounded-lg bg-[#111114] border border-white/[0.08] hover:border-sky-400/60 text-[11px] text-zinc-200 overflow-hidden';
+      open.title = title; open.append(...content); open.onclick = onOpen;
+      del.className = 'absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-500/90 text-white text-[11px] leading-4';
+      del.textContent = '×'; del.title = 'Удалить';
+      del.onclick = async () => { await dbDel(store, id); renderLibrary(); };
+      wrap.append(open, del); return wrap;
+    }
+    async function renderLibrary() {
+      const assets = await dbAll('assets'), projects = (await dbAll('projects')).sort((a, b) => b.id - a.id);
+      const fill = (id, tiles, empty) => {
+        const box = document.getElementById(id), note = document.createElement('p');
+        note.className = 'col-span-full text-[10px] text-zinc-500'; note.textContent = empty;
+        box.replaceChildren(...(tiles.length ? tiles : [note]));
+      };
+      const pic = src => { const i = new Image(); i.src = src; i.className = 'w-full h-full max-h-28 object-contain'; return i; };
+      fill('libProjects', projects.map(p => {
+        const cap = document.createElement('div');
+        cap.className = 'text-[9px] text-zinc-500 pt-1';
+        cap.textContent = `${p.label}, ${new Date(p.id).toLocaleString('ru', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}`;
+        return libTile([pic(p.thumb), cap], 'Открыть макет', () => openProject(p), 'projects', p.id);
+      }), 'Пока пусто. Нажмите «Сохранить макет» или скачайте PNG.');
+      const tiles = type => assets.filter(a => a.type === type).map(a =>
+        libTile([type === 'font' ? a.name : pic(a.data)], a.name, () => applyAsset(a), 'assets', a.id));
+      fill('libFont', tiles('font'), 'Загруженные шрифты появятся здесь.');
+      fill('libFrame', tiles('frame'), 'Загрузите PNG-рамку, и она останется здесь.');
+      fill('libStatus', tiles('status'), 'Загрузите иконку статуса, и она останется здесь.');
+    }
+
+    async function initLibrary() {
+      new ResizeObserver(() => applyViewportZoom()).observe(document.getElementById('canvasScrollWrap'));
+      document.fonts.addEventListener('loadingdone', () => renderAll());
+      await Promise.all(state.texts.map(t => document.fonts.load(`${t.fontWeight} 40px "${t.fontFamily}"`, t.text).catch(() => {})));
+      renderAll();
+      try {
+        for (const a of await dbAll('assets')) if (a.type === 'font') await useFont(a).catch(() => {});
+        populateFontSelect();
+        const session = await idb('kv', 'readonly', o => o.get('session'));
+        if (session) { await applyProject(session); historyStack = []; historyIdx = -1; pushHistory(); }
+        await renderLibrary();
+        lastSig = signature(); libReady = true;
+      } catch (e) { console.error(e); showToast('Библиотека недоступна в этом браузере'); }
+    }
+  </script>
+</body>
+</html>
